@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+@theme {
+  --color-skilvyn-ivory: #F6F5EE;
+  --color-skilvyn-navy: #12151F;
+  --color-skilvyn-blue: #2357D5;
+  --color-skilvyn-blue-hover: #1C47B2;
+  --color-skilvyn-blue-tint: #EEF3FD;
+  --color-skilvyn-gold: #E8B830;
+  --color-skilvyn-gold-tint: #FBF4DE;
+  --color-skilvyn-gold-ink: #8A6506;
+  --color-skilvyn-slate: #687080;
+  --color-skilvyn-white: #FFFFFF;
+  --color-skilvyn-border: #E8E7E0;
+  --color-skilvyn-success: #188B63;
+  --color-skilvyn-warning: #B7791F;
+}
+
+@layer base {
+  :root {
+    --font-display: 'Newsreader', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+
+    /* Official Skilvyn Brand Design Tokens */
+    --skilvyn-ivory: #F6F5EE;
+    --skilvyn-navy: #12151F;
+    --skilvyn-blue: #2357D5;
+    --skilvyn-blue-hover: #1C47B2;
+    --skilvyn-blue-tint: #EEF3FD;
+    --skilvyn-gold: #E8B830;
+    --skilvyn-gold-tint: #FBF4DE;
+    --skilvyn-gold-ink: #8A6506;
+    --skilvyn-slate: #687080;
+    --skilvyn-white: #FFFFFF;
+    --skilvyn-border: #E8E7E0;
+    --skilvyn-success: #188B63;
+    --skilvyn-warning: #B7791F;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem; /* Ensures fixed navbar does not overlap target sections */
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #050a14;
+    color: #e8ecf2;
+    overflow-x: hidden;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-display);
+}
+
+.font-sans-main {
+  font-family: var(--font-sans);
+}
+
+/* Custom subtle noise and lighting */
+.grain-overlay {
+  background-image: radial-gradient(rgba(37, 99, 235, 0.05) 1px, transparent 0);
+  background-size: 32px 32px;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050a14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Official Skilvyn Warm Ivory Editorial Theme (Student Portal, Batch Portal & TechSphere) */
+.portal-theme {
+  font-family: var(--font-sans);
+  background-color: var(--skilvyn-ivory);
+  color: var(--skilvyn-navy);
+}
+
+body.portal-light {
+  background-color: var(--skilvyn-ivory);
+  color: var(--skilvyn-navy);
+}
+
+body.portal-light::-webkit-scrollbar-track {
+  background: var(--skilvyn-ivory);
+}
+
+body.portal-light::-webkit-scrollbar-thumb {
+  background: #d5d3c8;
+  border-radius: 4px;
+}
+
+body.portal-light::-webkit-scrollbar-thumb:hover {
+  background: #b5b2a4;
+}
+
+/* Subtle architectural paper rule matching Skilvyn homepage */
+.skilvyn-paper-grid {
+  background-color: var(--skilvyn-ivory);
+  background-image:
+    linear-gradient(to right, rgba(18, 21, 31, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(18, 21, 31, 0.028) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

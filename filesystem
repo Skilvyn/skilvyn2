@@ -1,0 +1,45 @@
+SKILVYN
+│
+├── AUTH / USERS
+│
+├── ORGANISATION
+│   ├── Schools
+│   ├── Grades
+│   ├── Classes
+│   └── Sections
+│
+├── LEARNING
+│   ├── Programs
+│   ├── Subjects
+│   ├── Modules
+│   ├── Lessons
+│   ├── Skills
+│   └── Learning Paths
+│
+├── CONTENT
+│   ├── Resources
+│   ├── Notes
+│   ├── Projects
+│   ├── Assessments
+│   └── Announcements
+│
+├── STUDENT DATA
+│   ├── Progress
+│   ├── Skills
+│   ├── Activities
+│   ├── Feedback
+│   ├── Achievements
+│   └── Submissions
+│
+├── CONTROL
+│   ├── Assignments
+│   ├── Overrides
+│   ├── Progress Rules
+│   └── Audit Logs
+│
+└── FEES
+    ├── Fee Plans
+    ├── Student Fees
+    ├── Payments
+    ├── Receipts
+    └── Webhook Events

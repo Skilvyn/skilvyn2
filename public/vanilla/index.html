@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skilvyn | Real-World Competence for School Students</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Three.js CDN for 3D Graphics -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="bg-[#030712] text-white selection:bg-[#2563EB]/40 selection:text-white min-h-screen flex flex-col justify-between">
+
+  <!-- ================= NAVBAR ================= -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-[#030712]/90 backdrop-blur-md border-b border-[#162033]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <a href="javascript:void(0)" onclick="navigateTo('home')" class="flex items-center group transition-transform duration-200 hover:scale-105">
+        <div class="p-1 sm:p-1.5 rounded-xl bg-[#030712]/95 border border-[#1e293b]/70 shadow-[0_4px_20px_rgba(0,0,0,0.6)] group-hover:border-[#38bdf8]/40 transition-all duration-300">
+          <img src="https://i.postimg.cc/0jcst4C0/LOGO-BETTER-QUALITY.jpg" alt="Skilvyn" class="h-10 sm:h-11 w-auto object-contain rounded-lg filter contrast-110 brightness-105" referrerpolicy="no-referrer" />
+        </div>
+      </a>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-6 text-xs font-semibold">
+        <button onclick="navigateTo('home')" class="nav-link text-white py-1 transition-colors" data-page="home">Home</button>
+        <button onclick="navigateTo('online-learning')" class="nav-link text-[#94A3B8] hover:text-white py-1 transition-colors" data-page="online-learning">Online Learning</button>
+        <button onclick="navigateTo('why-skilvyn')" class="nav-link text-[#94A3B8] hover:text-white py-1 transition-colors" data-page="why-skilvyn">The Philosophy</button>
+        <button onclick="navigateTo('for-schools')" class="nav-link text-[#94A3B8] hover:text-white py-1 transition-colors" data-page="for-schools">For Schools</button>
+        <button onclick="navigateTo('about')" class="nav-link text-[#94A3B8] hover:text-white py-1 transition-colors" data-page="about">About</button>
+        <button onclick="navigateTo('contact')" class="nav-link text-[#94A3B8] hover:text-white py-1 transition-colors" data-page="contact">Contact</button>
+      </nav>
+
+      <!-- Action Button -->
+      <div class="hidden sm:flex items-center gap-3">
+        <button onclick="navigateTo('student-portal')" class="px-3.5 py-2 rounded-lg bg-[#0E1A38] hover:bg-[#1E2E5D] border border-[#1E3060] text-xs font-semibold text-[#CBD5E1] transition-colors">
+          Student Portal
+        </button>
+        <button onclick="navigateTo('for-schools')" class="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold uppercase tracking-wider transition-all">
+          Request Pilot
+        </button>
+      </div>
+
+      <!-- Mobile Menu Trigger -->
+      <button id="mobile-menu-btn" class="md:hidden p-2 text-[#94A3B8] hover:text-white">
+        <i data-lucide="menu" class="w-6 h-6"></i>
+      </button>
+    </div>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobile-menu" class="hidden md:hidden bg-[#060B18] border-b border-[#162033] px-4 py-4 space-y-3 text-xs font-semibold">
+      <button onclick="navigateTo('home'); document.getElementById('mobile-menu').classList.add('hidden');" class="block w-full text-left py-2 text-white">Home</button>
+      <button onclick="navigateTo('programs'); document.getElementById('mobile-menu').classList.add('hidden');" class="block w-full text-left py-2 text-[#94A3B8]">Curriculum</button>
+      <button onclick="navigateTo('why-skilvyn'); document.getElementById('mobile-menu').classList.add('hidden');" class="block w-full text-left py-2 text-[#94A3B8]">The Philosophy</button>
+      <button onclick="navigateTo('for-schools'); document.getElementById('mobile-menu').classList.add('hidden');" class="block w-full text-left py-2 text-[#94A3B8]">For Schools</button>
+      <button onclick="navigateTo('about'); document.getElementById('mobile-menu').classList.add('hidden');" class="block w-full text-left py-2 text-[#94A3B8]">About</button>
+      <button onclick="navigateTo('contact'); document.getElementById('mobile-menu').classList.add('hidden');" class="block w-full text-left py-2 text-[#94A3B8]">Contact</button>
+      <div class="pt-2 border-t border-[#142038] flex gap-2">
+        <button onclick="navigateTo('student-portal'); document.getElementById('mobile-menu').classList.add('hidden');" class="flex-1 py-2 rounded bg-[#0E1A38] text-center text-xs text-white">Student</button>
+        <button onclick="navigateTo('for-schools'); document.getElementById('mobile-menu').classList.add('hidden');" class="flex-1 py-2 rounded bg-[#2563EB] text-center text-xs text-white">Pilot</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT CONTAINER ================= -->
+  <main class="flex-grow pt-20">
+
+    <!-- ================= PAGE: HOME ================= -->
+    <div id="page-home" class="page-view space-y-24 pb-20">
+
+      <!-- Hero Section -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          
+          <div class="lg:col-span-6 space-y-6">
+            <h1 class="text-4xl sm:text-6xl font-bold tracking-tight text-white font-sans leading-[1.1]">
+              Academic knowledge matters.
+              <span class="block font-editorial italic font-normal text-[#D4AF37] text-3xl sm:text-5xl mt-2">
+                Real-world competence completes it.
+              </span>
+            </h1>
+
+            <p class="text-base sm:text-lg text-[#94A3B8] leading-relaxed max-w-xl">
+              Skilvyn equips middle and high school students with the six essential practical capabilities the standard school curriculum leaves untouched.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-4 pt-2">
+              <button onclick="navigateTo('programs')" class="px-6 py-3 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-lg flex items-center gap-2">
+                Explore Curriculum
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+              <button onclick="navigateTo('for-schools')" class="px-6 py-3 rounded-lg bg-[#0A142E] hover:bg-[#132247] border border-[#1E3366] text-[#CBD5E1] text-xs font-semibold transition-all">
+                For Schools & Principals
+              </button>
+            </div>
+          </div>
+
+          <!-- 3D Three.js Interactive Hero Canvas -->
+          <div class="lg:col-span-6 flex items-center justify-center">
+            <div id="hero-3d-container" class="w-full h-[400px] sm:h-[480px] rounded-3xl bg-[#060B18]/60 border border-[#162343]"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Axiom Section -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 reveal-on-scroll">
+        <div class="p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-[#080E1E] to-[#040814] border border-[#162443] text-center space-y-4">
+          <span class="text-xs uppercase tracking-widest text-[#D4AF37] font-semibold">The Institutional Axiom</span>
+          <p class="text-xl sm:text-3xl font-medium text-white max-w-4xl mx-auto leading-snug">
+            "A student who masters academic theory but cannot articulate ideas, evaluate financial tradeoffs, or discern digital manipulation enters adulthood at a profound disadvantage."
+          </p>
+        </div>
+      </section>
+
+      <!-- 6 Competencies Grid -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 reveal-on-scroll">
+        <div class="max-w-3xl space-y-3">
+          <span class="text-xs uppercase tracking-widest text-[#60A5FA] font-semibold">The Core Architecture</span>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white font-sans">Six Dimensions of Human Capability</h2>
+          <p class="text-sm text-[#94A3B8]">Structured weekly frameworks bridging theory and practical application.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          
+          <div class="tilt-card p-6 rounded-2xl bg-[#080E1E] border border-[#162443] hover:border-[#60A5FA]/50 space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#0E1A38] border border-[#1E3060] flex items-center justify-center text-[#60A5FA]">
+              <i data-lucide="message-square" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white">Articulation & Discourse</h3>
+            <p class="text-xs text-[#94A3B8] leading-relaxed">Top-down logic structuring, executive presentations, Socratic debate, and structured persuasion under pressure.</p>
+            <button onclick="navigateTo('programs')" class="text-xs font-semibold text-[#60A5FA] hover:text-white flex items-center gap-1">
+              View Modules <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="tilt-card p-6 rounded-2xl bg-[#080E1E] border border-[#162443] hover:border-[#D4AF37]/50 space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#0E1A38] border border-[#1E3060] flex items-center justify-center text-[#D4AF37]">
+              <i data-lucide="compass" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white">Information Discernment</h3>
+            <p class="text-xs text-[#94A3B8] leading-relaxed">Media forensics, statistical deconstruction, bias identification, and algorithmic narrative analysis.</p>
+            <button onclick="navigateTo('programs')" class="text-xs font-semibold text-[#D4AF37] hover:text-white flex items-center gap-1">
+              View Modules <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="tilt-card p-6 rounded-2xl bg-[#080E1E] border border-[#162443] hover:border-[#34D399]/50 space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#0E1A38] border border-[#1E3060] flex items-center justify-center text-[#34D399]">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white">Economic Literacy</h3>
+            <p class="text-xs text-[#94A3B8] leading-relaxed">Unit economics, capital allocation, compounding, pricing dynamics, and real-world enterprise operations.</p>
+            <button onclick="navigateTo('programs')" class="text-xs font-semibold text-[#34D399] hover:text-white flex items-center gap-1">
+              View Modules <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="tilt-card p-6 rounded-2xl bg-[#080E1E] border border-[#162443] hover:border-[#A78BFA]/50 space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#0E1A38] border border-[#1E3060] flex items-center justify-center text-[#A78BFA]">
+              <i data-lucide="cpu" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white">Computational Fluency</h3>
+            <p class="text-xs text-[#94A3B8] leading-relaxed">Algorithmic thinking, workflow design, automated systems modeling, and data privacy hygiene.</p>
+            <button onclick="navigateTo('programs')" class="text-xs font-semibold text-[#A78BFA] hover:text-white flex items-center gap-1">
+              View Modules <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="tilt-card p-6 rounded-2xl bg-[#080E1E] border border-[#162443] hover:border-[#F472B6]/50 space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#0E1A38] border border-[#1E3060] flex items-center justify-center text-[#F472B6]">
+              <i data-lucide="target" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white">Personal Agency</h3>
+            <p class="text-xs text-[#94A3B8] leading-relaxed">Attention architecture, deep work hygiene, cognitive residue reduction, and self-directed problem-solving.</p>
+            <button onclick="navigateTo('programs')" class="text-xs font-semibold text-[#F472B6] hover:text-white flex items-center gap-1">
+              View Modules <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="tilt-card p-6 rounded-2xl bg-[#080E1E] border border-[#162443] hover:border-[#FB923C]/50 space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#0E1A38] border border-[#1E3060] flex items-center justify-center text-[#FB923C]">
+              <i data-lucide="landmark" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white">Civics & Institutions</h3>
+            <p class="text-xs text-[#94A3B8] leading-relaxed">Decoding public policy, legal structures, civic governance mechanisms, and collective decision making.</p>
+            <button onclick="navigateTo('programs')" class="text-xs font-semibold text-[#FB923C] hover:text-white flex items-center gap-1">
+              View Modules <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Student Reading Sample Section -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 reveal-on-scroll">
+        <div class="max-w-3xl space-y-2">
+          <span class="text-xs uppercase tracking-widest text-[#D4AF37] font-semibold">Student Notes & Mental Models</span>
+          <h2 class="text-3xl font-bold text-white font-sans">Applied Frameworks & Scenarios</h2>
+          <p class="text-sm text-[#94A3B8]">Inspect real student thinking frameworks authored across partner cohorts.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-4">
+            <div class="flex items-center justify-between text-xs text-[#64748B]">
+              <span class="text-[#60A5FA] font-semibold">Articulation & Debate</span>
+              <span>Aria Chen • Grade 11</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">The Pyramid Principle in High-Stakes Debate</h3>
+            <p class="text-xs text-[#94A3B8] leading-relaxed">Top-down logic structuring developed by Barbara Minto. Structuring governing thoughts to persuade under strict time limits.</p>
+            <button onclick="openNoteModal('note-01')" class="px-4 py-2 rounded-lg bg-[#0E1A38] hover:bg-[#1E2E5D] text-xs font-semibold text-[#93C5FD] transition-colors flex items-center gap-1.5">
+              Read Framework <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-4">
+            <div class="flex items-center justify-between text-xs text-[#64748B]">
+              <span class="text-[#D4AF37] font-semibold">Information Discernment</span>
+              <span>Devon Malik • Grade 10</span>
+            </div>
+            <h3 class="text-lg font-bold text-white">Deconstructing Clickbait & Statistical Truncation</h3>
+            <p class="text-xs text-[#94A3B8] leading-relaxed">Y-Axis Truncation & Denominator Blindness. Visual distortion in charts designed to exaggerate minor fluctuations.</p>
+            <button onclick="openNoteModal('note-02')" class="px-4 py-2 rounded-lg bg-[#0E1A38] hover:bg-[#1E2E5D] text-xs font-semibold text-[#93C5FD] transition-colors flex items-center gap-1.5">
+              Read Framework <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ================= PAGE: PROGRAMS ================= -->
+    <div id="page-programs" class="page-view hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      <div class="max-w-3xl space-y-4">
+        <span class="text-xs uppercase tracking-widest text-[#D4AF37] font-semibold">Curriculum & Practical Programs</span>
+        <h1 class="text-4xl sm:text-5xl font-bold text-white font-sans">Practical competencies for every stage of school.</h1>
+        <p class="text-base text-[#94A3B8]">Structured, weekly modules pairing mental models with real-world peer simulation and student reflection.</p>
+      </div>
+
+      <!-- Modules Catalog -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-3">
+          <div class="flex justify-between text-xs text-[#94A3B8]">
+            <span class="text-[#60A5FA] font-semibold">Articulation</span>
+            <span>6 Weeks • Grades 9–10</span>
+          </div>
+          <h3 class="text-xl font-bold text-white">Executive Speaking & Debate Logic</h3>
+          <p class="text-xs text-[#94A3B8]">Mastering pyramid-structured arguments, impromptus, and objection handling in live simulation.</p>
+          <div class="p-3 rounded-lg bg-[#060B18] border border-[#142038] text-xs text-[#E2E8F0]">
+            <span class="text-[#D4AF37] font-bold block mb-1">Applied Project:</span>
+            Deliver a 4-minute structured policy proposal to a panel of peers simulating school trustees.
+          </div>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-3">
+          <div class="flex justify-between text-xs text-[#94A3B8]">
+            <span class="text-[#D4AF37] font-semibold">Discernment</span>
+            <span>6 Weeks • Grades 8–10</span>
+          </div>
+          <h3 class="text-xl font-bold text-white">Media Forensics & Bias Deconstruction</h3>
+          <p class="text-xs text-[#94A3B8]">Forensic analysis of headlines, identifying cherry-picked statistics, and understanding recommendation algorithms.</p>
+          <div class="p-3 rounded-lg bg-[#060B18] border border-[#142038] text-xs text-[#E2E8F0]">
+            <span class="text-[#D4AF37] font-bold block mb-1">Applied Project:</span>
+            Deconstruct 3 conflicting journalistic reports on a single scientific release.
+          </div>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-3">
+          <div class="flex justify-between text-xs text-[#94A3B8]">
+            <span class="text-[#34D399] font-semibold">Enterprise</span>
+            <span>8 Weeks • Grades 10–12</span>
+          </div>
+          <h3 class="text-xl font-bold text-white">Capital Mechanics & Enterprise Modeling</h3>
+          <p class="text-xs text-[#94A3B8]">Unit economics, cash-flow vs profit, compound investing principles, and scalable resource allocation.</p>
+          <div class="p-3 rounded-lg bg-[#060B18] border border-[#142038] text-xs text-[#E2E8F0]">
+            <span class="text-[#D4AF37] font-bold block mb-1">Applied Project:</span>
+            Build a live unit-economic model for a student-run venture with dynamic break-even thresholds.
+          </div>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-3">
+          <div class="flex justify-between text-xs text-[#94A3B8]">
+            <span class="text-[#F472B6] font-semibold">Agency</span>
+            <span>6 Weeks • Grades 7–9</span>
+          </div>
+          <h3 class="text-xl font-bold text-white">Attention Architecture & Deep Work</h3>
+          <p class="text-xs text-[#94A3B8]">Mitigating cognitive residue, building uninterrupted study blocks, and mastering independent research workflows.</p>
+          <div class="p-3 rounded-lg bg-[#060B18] border border-[#142038] text-xs text-[#E2E8F0]">
+            <span class="text-[#D4AF37] font-bold block mb-1">Applied Project:</span>
+            Execute a 14-day zero-fragmentation study architecture and audit attention efficiency.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAGE: PHILOSOPHY ================= -->
+    <div id="page-why-skilvyn" class="page-view hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      <div class="space-y-4">
+        <span class="text-xs uppercase tracking-widest text-[#D4AF37] font-semibold">The Philosophy</span>
+        <h1 class="text-4xl sm:text-5xl font-bold text-white font-sans">Why Skilvyn was founded.</h1>
+        <p class="text-base text-[#94A3B8] leading-relaxed">
+          Modern secondary education is exceptionally structured for exam syllabi, yet silent on the essential human competencies required to thrive in adulthood.
+        </p>
+      </div>
+
+      <div class="p-8 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-6">
+        <h2 class="text-2xl font-bold text-white">The Three Foundational Gaps</h2>
+        <div class="space-y-4 text-sm text-[#94A3B8] leading-relaxed">
+          <p><strong class="text-white">1. The Articulation Deficit:</strong> Students write essays for graders, but rarely learn how to persuade peers, negotiate constraints, or explain complex ideas orally under pressure.</p>
+          <p><strong class="text-white">2. The Information Illusion:</strong> Having search engines at one's fingertips is not the same as discerning evidence, auditing incentives, or recognizing statistical manipulation.</p>
+          <p><strong class="text-white">3. Passive Attention:</strong> Algorithmic feeds fragment concentration. Students need intentional cognitive hygiene routines to preserve deep work capabilities.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAGE: FOR SCHOOLS ================= -->
+    <div id="page-for-schools" class="page-view hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      <div class="space-y-4 text-center">
+        <span class="text-xs uppercase tracking-widest text-[#D4AF37] font-semibold">School Partnership Framework</span>
+        <h1 class="text-3xl sm:text-5xl font-bold text-white font-sans">An institutional partner for forward-thinking schools.</h1>
+        <p class="text-sm sm:text-base text-[#94A3B8]">Equip your cohorts with practical competencies without disrupting examination schedules or overburdening faculty.</p>
+      </div>
+
+      <!-- Pilot Form -->
+      <div class="p-8 rounded-3xl bg-[#080E1E] border border-[#1E3060] space-y-6">
+        <div class="border-b border-[#162443] pb-4">
+          <h2 class="text-xl font-bold text-white">Schedule a School Consultation</h2>
+          <p class="text-xs text-[#94A3B8]">Connect with our partnership team to explore a pilot program for your cohorts.</p>
+        </div>
+
+        <form id="pilot-form" onsubmit="event.preventDefault(); document.getElementById('pilot-form-success').classList.remove('hidden'); this.classList.add('hidden');" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-[#CBD5E1] mb-1">School Name *</label>
+              <input type="text" required placeholder="e.g. St. Jude Academy" class="w-full bg-[#060B18] border border-[#1A284A] focus:border-[#3B82F6] rounded-lg px-3.5 py-2.5 text-xs text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#CBD5E1] mb-1">Contact Name *</label>
+              <input type="text" required placeholder="e.g. Dr. Eleanor Vance" class="w-full bg-[#060B18] border border-[#1A284A] focus:border-[#3B82F6] rounded-lg px-3.5 py-2.5 text-xs text-white outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-[#CBD5E1] mb-1">Official Email *</label>
+              <input type="email" required placeholder="principal@school.edu" class="w-full bg-[#060B18] border border-[#1A284A] focus:border-[#3B82F6] rounded-lg px-3.5 py-2.5 text-xs text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#CBD5E1] mb-1">Target Cohorts</label>
+              <select class="w-full bg-[#060B18] border border-[#1A284A] focus:border-[#3B82F6] rounded-lg px-3.5 py-2.5 text-xs text-white outline-none">
+                <option>Grades 6–8 (Middle Years)</option>
+                <option>Grades 9–10 (Foundation)</option>
+                <option>Grades 11–12 (Leadership)</option>
+                <option>All Secondary Cohorts</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="px-8 py-3 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2">
+            Submit Pilot Request <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div id="pilot-form-success" class="hidden p-6 rounded-2xl bg-[#062419] border border-[#10B981]/30 text-[#A7F3D0] space-y-2">
+          <div class="flex items-center gap-2 font-bold text-base text-white">
+            <i data-lucide="check-circle" class="w-5 h-5 text-[#10B981]"></i>
+            Consultation Request Logged
+          </div>
+          <p class="text-xs">Thank you. Our partnership team will connect within 24 business hours.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAGE: ABOUT ================= -->
+    <div id="page-about" class="page-view hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <div class="space-y-4">
+        <span class="text-xs uppercase tracking-widest text-[#D4AF37] font-semibold">Our Origin & Purpose</span>
+        <h1 class="text-4xl font-bold text-white font-sans">Nurturing students who know what to do with their knowledge.</h1>
+        <p class="text-base text-[#94A3B8] leading-relaxed">
+          Skilvyn is an educational research and curriculum organization dedicated to closing the gap between academic memorization and real-world executive capability.
+        </p>
+      </div>
+    </div>
+
+    <!-- ================= PAGE: STUDENT PORTAL ================= -->
+    <div id="page-student-portal" class="page-view hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <div class="flex justify-between items-center pb-6 border-b border-[#162443]">
+        <div>
+          <h1 class="text-2xl font-bold text-white">Student Workspace</h1>
+          <p class="text-xs text-[#94A3B8]">Logged in as Aria Chen (Grade 11)</p>
+        </div>
+        <button onclick="navigateTo('home')" class="px-3 py-1.5 rounded-lg bg-[#0E1A38] text-xs font-semibold text-[#94A3B8] hover:text-white">Log Out</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-2">
+          <span class="text-xs text-[#64748B]">Active Competency</span>
+          <h3 class="text-xl font-bold text-white">Articulation & Discourse</h3>
+          <p class="text-xs text-[#60A5FA]">Module 3: Socratic Impromptu</p>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-2">
+          <span class="text-xs text-[#64748B]">Framework Notes</span>
+          <h3 class="text-xl font-bold text-white">12 Published</h3>
+          <p class="text-xs text-[#34D399]">3 Peer Reviews Received</p>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-[#080E1E] border border-[#162443] space-y-2">
+          <span class="text-xs text-[#64748B]">Weekly Simulation</span>
+          <h3 class="text-xl font-bold text-white">Thursday 4:00 PM</h3>
+          <p class="text-xs text-[#D4AF37]">Policy Hearing Mock</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAGE: ONLINE LEARNING ================= -->
+    <div id="page-online-learning" class="page-view hidden max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+      <div class="rounded-2xl bg-[#080F20]/90 border border-[#1E2E56] p-8 sm:p-12 text-center space-y-6 shadow-2xl backdrop-blur-xl relative overflow-hidden">
+        <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#38BDF8] to-transparent"></div>
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-white font-sans leading-tight">
+          <span>Online Learning</span>
+          <span class="block mt-1 sm:mt-2 pb-2 leading-snug text-transparent bg-clip-text bg-gradient-to-r from-[#60A5FA] via-[#38BDF8] to-[#D4AF37]">
+            Coming Soon
+          </span>
+        </h1>
+        <p class="text-sm sm:text-base text-[#94A3B8] max-w-lg mx-auto leading-relaxed">
+          We are engineering a digital learning platform for foundational capability development.
+        </p>
+        <div class="pt-2 flex justify-center">
+          <button onclick="navigateTo('home')" class="px-6 py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold uppercase tracking-wider transition-all">
+            Return to Home
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAGE: CONTACT ================= -->
+    <div id="page-contact" class="page-view hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <div class="space-y-4">
+        <span class="text-xs uppercase tracking-widest text-[#D4AF37] font-semibold">Institutional Contact</span>
+        <h1 class="text-4xl font-bold text-white font-sans">Talk to Skilvyn.</h1>
+        <p class="text-sm text-[#94A3B8]">Direct lines for schools, academic partners, and educational leaders.</p>
+      </div>
+
+      <div class="p-8 rounded-3xl bg-[#080E1E] border border-[#162443] space-y-4">
+        <p class="text-sm text-[#CBD5E1]"><strong class="text-white">Email:</strong> partnerships@skilvyn.edu</p>
+        <p class="text-sm text-[#CBD5E1]"><strong class="text-white">Institutional Support:</strong> support@skilvyn.edu</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ================= NOTE READER MODAL ================= -->
+  <div id="note-modal" class="hidden fixed inset-0 z-50 modal-backdrop bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#080E1E] border border-[#1E3060] rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 shadow-2xl relative">
+      
+      <button onclick="closeNoteModal()" class="absolute top-6 right-6 text-[#94A3B8] hover:text-white">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+
+      <div class="space-y-1">
+        <span id="modal-note-author" class="text-xs font-mono text-[#D4AF37]"></span>
+        <h2 id="modal-note-title" class="text-2xl font-bold text-white font-sans"></h2>
+      </div>
+
+      <!-- Tab Buttons -->
+      <div class="flex items-center gap-2 border-b border-[#142038] pb-3">
+        <button id="tab-btn-model" onclick="switchNoteTab('model')" class="note-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2563EB] text-white">
+          Mental Model
+        </button>
+        <button id="tab-btn-scenario" onclick="switchNoteTab('scenario')" class="note-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0E1A38] text-[#94A3B8]">
+          Real-World Scenario
+        </button>
+        <button id="tab-btn-reflection" onclick="switchNoteTab('reflection')" class="note-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0E1A38] text-[#94A3B8]">
+          Reflection Prompt
+        </button>
+      </div>
+
+      <!-- Tab Panes -->
+      <div id="tab-pane-model" class="note-tab-pane text-sm text-[#CBD5E1] leading-relaxed">
+        <p id="modal-note-content-model"></p>
+      </div>
+
+      <div id="tab-pane-scenario" class="note-tab-pane hidden text-sm text-[#CBD5E1] leading-relaxed">
+        <p id="modal-note-content-scenario"></p>
+      </div>
+
+      <div id="tab-pane-reflection" class="note-tab-pane hidden text-sm text-[#CBD5E1] leading-relaxed">
+        <p id="modal-note-content-reflection"></p>
+      </div>
+
+      <div class="pt-4 border-t border-[#142038] flex justify-end">
+        <button onclick="closeNoteModal()" class="px-5 py-2 rounded-lg bg-[#0E1A38] hover:bg-[#1A2E5E] text-xs font-semibold text-white">
+          Close Reader
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= CLEAN MINIMAL FOOTER ================= -->
+  <footer class="bg-[#030712] border-t border-[#162033] text-[#94A3B8] pt-14 pb-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#162033]">
+        <div class="md:col-span-6 space-y-4">
+          <div class="flex items-center">
+            <div class="p-1 sm:p-1.5 rounded-xl bg-[#030712]/95 border border-[#1e293b]/70 shadow-md">
+              <img src="https://i.postimg.cc/0jcst4C0/LOGO-BETTER-QUALITY.jpg" alt="Skilvyn" class="h-9 w-auto object-contain rounded-lg filter contrast-110 brightness-105" referrerpolicy="no-referrer" />
+            </div>
+          </div>
+          <p class="text-xs text-[#94A3B8] max-w-sm leading-relaxed">
+            An educational ecosystem bridging conventional academic rigor with practical real-world capabilities. Partnering with schools to nurture articulate, capable human beings.
+          </p>
+        </div>
+
+        <div class="md:col-span-3 space-y-3">
+          <h4 class="text-xs uppercase tracking-widest text-white font-bold">Curriculum</h4>
+          <ul class="space-y-2 text-xs">
+            <li><a href="javascript:void(0)" onclick="navigateTo('programs')" class="hover:text-white">Articulation & Discourse</a></li>
+            <li><a href="javascript:void(0)" onclick="navigateTo('programs')" class="hover:text-white">Information Discernment</a></li>
+            <li><a href="javascript:void(0)" onclick="navigateTo('programs')" class="hover:text-white">Economic Literacy</a></li>
+            <li><a href="javascript:void(0)" onclick="navigateTo('programs')" class="hover:text-white">Computational Fluency</a></li>
+          </ul>
+        </div>
+
+        <div class="md:col-span-3 space-y-3">
+          <h4 class="text-xs uppercase tracking-widest text-white font-bold">Navigation</h4>
+          <ul class="space-y-2 text-xs">
+            <li><a href="javascript:void(0)" onclick="navigateTo('why-skilvyn')" class="hover:text-white">The Philosophy</a></li>
+            <li><a href="javascript:void(0)" onclick="navigateTo('for-schools')" class="hover:text-white">For Schools</a></li>
+            <li><a href="javascript:void(0)" onclick="navigateTo('contact')" class="hover:text-white">Institutional Contact</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#64748B]">
+        <p>© 2025 SKILVYN Educational Systems. All rights reserved.</p>
+        <div class="flex items-center gap-6">
+          <span class="hover:text-[#94A3B8] cursor-pointer">Educational Terms</span>
+          <span class="hover:text-[#94A3B8] cursor-pointer">Data Stewardship</span>
+          <span class="hover:text-[#94A3B8] cursor-pointer">School Compliance</span>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- Vanilla Application Script -->
+  <script src="./app.js"></script>
+  <script>
+    // Initialize Lucide Icons
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>

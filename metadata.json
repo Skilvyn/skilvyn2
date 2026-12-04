@@ -1,0 +1,6 @@
+{
+  "name": "Skilvyn",
+  "description": "Modern educational ecosystem bridging academic education and real-world practical capabilities for future-ready students.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
