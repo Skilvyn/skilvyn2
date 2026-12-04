@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { SkilvynLogo } from '../components/SkilvynLogo';
+import { ContactLinks } from '../components/ContactLinks';
 import { fetchCourseSettings } from '../services/courseService';
 import type { CourseSettings } from '../lib/course.types';
 import { formatINR } from '../lib/course.types';
@@ -672,6 +673,8 @@ export const OnlineLearningPage: React.FC = () => {
               </Link>
             </div>
           </div>
+
+          <ContactLinks className="py-5 border-b border-skilvyn-border" />
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-skilvyn-slate">
             <p>

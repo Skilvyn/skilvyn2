@@ -21,9 +21,11 @@ function parseAllowedOrigins(): string[] {
 
   // Allow local dev origin only when no production APP_URL is configured or APP_URL itself is localhost
   if (out.size === 0 || [...out].some((o) => o.includes('localhost') || o.includes('127.0.0.1'))) {
-    out.add('http://localhost:3000');
-    out.add('http://127.0.0.1:3000');
-    out.add('http://localhost:5173');
+    // Vite falls back to 3001/5174 when 3000/5173 are busy, so allow those too.
+    for (const dev of [3000, 3001, 5173, 5174]) {
+      out.add(`http://localhost:${dev}`);
+      out.add(`http://127.0.0.1:${dev}`);
+    }
   }
   return [...out];
 }

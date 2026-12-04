@@ -1,14 +1,8 @@
 // Frontend security utilities: safe redirect/URL checks, avatar magic-byte validation,
-// session-token headers for Single Active Device enforcement, and demo-mode gating.
+// and session-token headers for Single Active Device enforcement.
 
 const SESSION_TOKEN_KEY = 'skilvyn_active_session_v1';
 let memorySessionToken: string | null = null;
-
-/** Demo accounts are enabled ONLY in local dev or when explicitly opted in via env. */
-export function isDemoAccountsAllowed(): boolean {
-  const env = (import.meta as { env?: Record<string, unknown> }).env;
-  return Boolean(env?.DEV || env?.VITE_ENABLE_DEMO_ACCOUNTS === 'true');
-}
 
 /**
  * Ensures post-login redirects can only target internal app paths.

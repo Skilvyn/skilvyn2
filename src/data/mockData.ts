@@ -1,4 +1,4 @@
-import { Competency, ProgramModule, StudentNote, ResearchPaper, SchoolCohort, StudentProfile } from '../types';
+import { Competency, ProgramModule, StudentNote, ResearchPaper } from '../types';
 
 export const COMPETENCIES: Competency[] = [
   {
@@ -425,52 +425,5 @@ export const RESEARCH_BRIEFS: ResearchPaper[] = [
     ],
     methodologyOverview: 'Cognitive behavioral observations and classroom implementation studies measuring attention endurance and source skepticism across student cohorts.',
     institutionalImplications: 'Schools must move past punitive "ban the phone" policies toward proactive mental models of digital sovereignty and attention architecture.'
-  }
-];
-
-export const DEMO_STUDENT_PROFILE: StudentProfile = {
-  name: 'Maya Chen',
-  grade: 'Grade 10 — Section B',
-  school: 'St. Jude International Academy',
-  studentId: 'SKV-2026-0841',
-  competencyScores: [
-    { competencyId: 'communication-articulation', level: 4, completedExercises: 8 },
-    { competencyId: 'critical-thinking-logic', level: 3, completedExercises: 6 },
-    { competencyId: 'financial-literacy-wisdom', level: 2, completedExercises: 3 },
-    { competencyId: 'applied-research-inquiry', level: 4, completedExercises: 7 },
-    { competencyId: 'leadership-teamwork', level: 3, completedExercises: 5 },
-    { competencyId: 'digital-technology-literacy', level: 4, completedExercises: 9 }
-  ],
-  recentNotes: ['note-prep-framework', 'note-first-principles', 'note-constructive-feedback']
-};
-
-export const DEMO_SCHOOL_COHORTS: SchoolCohort[] = [
-  {
-    grade: 'Grade 8 (Junior Cohort)',
-    totalStudents: 142,
-    activeModules: ['source-triangulation-inquiry', 'ethical-digital-agency'],
-    completionRate: 88,
-    topCompetencyGrowth: 'Digital Agency & Source Skepticism'
-  },
-  {
-    grade: 'Grade 9 (Middle Cohort)',
-    totalStudents: 156,
-    activeModules: ['articulation-mastery', 'applied-financial-mechanics'],
-    completionRate: 84,
-    topCompetencyGrowth: 'Spoken Articulation & Cash Flow Architecture'
-  },
-  {
-    grade: 'Grade 10 (Senior Cohort)',
-    totalStudents: 138,
-    activeModules: ['first-principles-reasoning', 'collaborative-orchestration'],
-    completionRate: 91,
-    topCompetencyGrowth: 'Team Accountability & Bias Auditing'
-  },
-  {
-    grade: 'Grade 11 & 12 (Leadership Cohort)',
-    totalStudents: 110,
-    activeModules: ['first-principles-reasoning', 'articulation-mastery'],
-    completionRate: 79,
-    topCompetencyGrowth: 'Ambiguity Navigation & Public Poise'
   }
 ];

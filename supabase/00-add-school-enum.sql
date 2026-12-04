@@ -1,6 +1,6 @@
 -- ============================================================
 -- QUERY 1 — Run ONLY this file first (one click Run)
--- Wait for green success, then run sample-data.sql
+-- Wait for green success before running the next script.
 -- ============================================================
 
 DO $$

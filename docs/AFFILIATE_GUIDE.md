@@ -144,23 +144,10 @@ One student = one commission.
 | Student paid but **no ₹150** in wallet | It can take a short time after payment is confirmed. Check **Commission History**. If it still does not show, write to **admin@skilvyn.com** with the student's payment ID. |
 | **Withdraw** button is grey | Save your UPI or bank details first. Also check the amount is not more than your balance. |
 | **Invalid UPI / IFSC / account number** | UPI should look like `name@bank`. IFSC is 11 characters with `0` as the 5th character. Account number is 9 to 18 digits. |
-| **Didn't get OTP email** | Wait 45 seconds, click **Resend code**, and check spam. |
 
 ---
 
-## 10. Practice before you share (demo account)
-
-You can explore the dashboard with a demo partner account. It does not affect real data.
-
-- **Login page:** skilvyn.com/earn → **Login**
-- **Email:** `partner.demo@skilvyn.com`
-- **Password:** `Partner@12345`
-
-Demo withdrawals are not real transfers.
-
----
-
-## 11. Rules to follow (important)
+## 10. Rules to follow (important)
 
 - Do **not** refer yourself or use your own code for your own enrolment.
 - Do **not** make false claims (for example "guaranteed job" or "guaranteed income").

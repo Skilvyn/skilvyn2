@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 // import { motion } from 'motion/react';
 import { Mail, Wrench, IndianRupee } from 'lucide-react';
 import { SkilvynLogo } from './SkilvynLogo';
+import { ContactLinks } from './ContactLinks';
 import { motion, type Variants } from 'motion/react';
 
 export const Footer: React.FC = () => {
@@ -113,6 +114,12 @@ export const Footer: React.FC = () => {
           </motion.div>
 
         </motion.div>
+
+        {/* Contact: phone, WhatsApp, Instagram */}
+        <div className="py-5 flex flex-col sm:flex-row items-center justify-between gap-3 border-b border-[#1E2E56]/30">
+          <span className="text-xs uppercase tracking-widest text-[#F1F5F9] font-bold font-sans-main">Get in touch</span>
+          <ContactLinks variant="dark" className="justify-center sm:justify-end" />
+        </div>
 
         {/* Bottom bar with claymorphism */}
         <motion.div 

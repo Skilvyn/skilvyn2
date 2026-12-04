@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { ContactLinks } from './ContactLinks';
 
 const PortalFooter: React.FC = () => {
   return (
@@ -25,6 +26,7 @@ const PortalFooter: React.FC = () => {
             <Link to="/legal#legal-notices" className="hover:text-[#0F172A] transition">Contact</Link>
           </div>
         </div>
+        <ContactLinks className="mt-3" />
       </div>
     </footer>
   );

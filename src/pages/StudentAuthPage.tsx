@@ -16,23 +16,19 @@ import {
 } from 'lucide-react';
 import { useOnlineAuth } from '../contexts/OnlineAuthContext';
 import { SkilvynLogo } from '../components/SkilvynLogo';
-import { SignupOtpStep } from '../components/SignupOtpStep';
+import { ContactLinks } from '../components/ContactLinks';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import type { GuardianRelation, OccupationType } from '../lib/course.types';
 import {
   AuthCharactersScene,
   type CharacterMood,
 } from '../components/AuthCharactersScene';
 import {
+  consumeOAuthError,
   requestPasswordResetOnline,
   updatePasswordOnline,
 } from '../services/onlineAuthService';
-import { isDemoAccountsAllowed, sanitizeInternalPath } from '../lib/security';
-import {
-  DEMO_STUDENT_EMAIL,
-  DEMO_STUDENT_PASSWORD,
-  DEMO_UNPAID_STUDENT_EMAIL,
-  DEMO_UNPAID_STUDENT_PASSWORD,
-} from '../lib/demoStudent';
+import { sanitizeInternalPath } from '../lib/security';
 
 const REMEMBER_EMAIL_KEY = 'skilvyn_remembered_student_email';
 
@@ -91,8 +87,6 @@ const StudentAuthPage: React.FC = () => {
   const {
     signIn,
     signUp,
-    verifySignupOtp,
-    resendSignupOtp,
     session,
     role,
     sessionRevokedReason,
@@ -152,8 +146,6 @@ const StudentAuthPage: React.FC = () => {
   const [guardianRelation, setGuardianRelation] = useState<GuardianRelation>('father');
   const [guardianName, setGuardianName] = useState('');
   const [guardianPhone, setGuardianPhone] = useState('');
-  /** Set once sign-up succeeded and an emailed OTP must be entered. */
-  const [otpEmail, setOtpEmail] = useState<string | null>(null);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -170,6 +162,11 @@ const StudentAuthPage: React.FC = () => {
     return () => {
       document.body.classList.remove('portal-light');
     };
+  }, []);
+
+  useEffect(() => {
+    const oauthError = consumeOAuthError();
+    if (oauthError) setError(oauthError);
   }, []);
 
   // Redirect once authenticated as an online_student (except during password recovery)
@@ -251,7 +248,6 @@ const StudentAuthPage: React.FC = () => {
     setError(null);
     setStatusMessage(null);
     setActiveField(null);
-    setOtpEmail(null);
   };
 
   const finishAuth = () => {
@@ -378,7 +374,7 @@ const StudentAuthPage: React.FC = () => {
         }
         await signIn(email, password);
       } else {
-        const result = await signUp({
+        await signUp({
           email,
           password,
           fullName: fullName.trim(),
@@ -393,45 +389,15 @@ const StudentAuthPage: React.FC = () => {
             guardianPhone: normalizeMobile(guardianPhone) as string,
           },
         });
-        if (result.needsEmailOtp) {
-          // Account is created only after the emailed code is verified.
-          setOtpEmail(result.email);
-          return;
-        }
       }
       finishAuth();
     } catch (err) {
       setAuthSucceeded(false);
       const message = err instanceof Error ? err.message : '';
-      if (mode === 'login' && /email not confirmed/i.test(message)) {
-        // Signed up earlier but never verified: send a fresh code and verify now.
-        try {
-          await resendSignupOtp(email);
-          setOtpEmail(email.trim().toLowerCase());
-          setStatusMessage('Please verify your email first. We have sent you a new code.');
-          return;
-        } catch (resendErr) {
-          setError(
-            resendErr instanceof Error
-              ? resendErr.message
-              : 'Please verify your email before signing in.'
-          );
-          return;
-        }
-      }
       setError(message || 'Authentication failed. Please try again.');
     } finally {
       setBusy(false);
     }
-  };
-
-  const fillDevDemo = (kind: 'paid' | 'unpaid' = 'paid') => {
-    setMode('login');
-    setForgotMode(false);
-    setEmail(kind === 'unpaid' ? DEMO_UNPAID_STUDENT_EMAIL : DEMO_STUDENT_EMAIL);
-    setPassword(kind === 'unpaid' ? DEMO_UNPAID_STUDENT_PASSWORD : DEMO_STUDENT_PASSWORD);
-    setError(null);
-    setStatusMessage(null);
   };
 
   const inputBaseClass =
@@ -583,9 +549,7 @@ const StudentAuthPage: React.FC = () => {
           {/* Heading */}
           <div>
             <h1 className="mt-0 text-[28px] sm:text-[34px] font-bold tracking-[-0.025em] text-skilvyn-navy leading-tight">
-              {otpEmail
-                ? 'Check your email.'
-                : isRecoveryFlow
+              {isRecoveryFlow
                 ? 'Set a new password'
                 : forgotMode
                 ? 'Reset your password'
@@ -594,9 +558,7 @@ const StudentAuthPage: React.FC = () => {
                 : 'Create your account.'}
             </h1>
             <p className="mt-1.5 text-[14px] text-skilvyn-slate">
-              {otpEmail
-                ? 'One last step to secure your Skilvyn TechSphere account.'
-                : isRecoveryFlow
+              {isRecoveryFlow
                 ? 'Choose a strong new password. All existing sessions will be signed out.'
                 : forgotMode
                 ? 'Enter your registered email and we will send a password reset link.'
@@ -606,7 +568,7 @@ const StudentAuthPage: React.FC = () => {
             </p>
           </div>
 
-          {revokedBanner && !isRecoveryFlow && !otpEmail && (
+          {revokedBanner && !isRecoveryFlow && (
             <div
               role="alert"
               className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] leading-relaxed text-amber-900"
@@ -616,7 +578,7 @@ const StudentAuthPage: React.FC = () => {
           )}
 
           {/* Segmented Mode Switch */}
-          {!forgotMode && !otpEmail && !isRecoveryFlow && (
+          {!forgotMode && !isRecoveryFlow && (
             <div
               role="tablist"
               aria-label="Authentication mode"
@@ -657,29 +619,12 @@ const StudentAuthPage: React.FC = () => {
             </div>
           )}
 
-          {/* Email OTP step (after sign-up, or when logging in unverified) */}
-          {otpEmail && (
-            <div className="mt-6">
-              <SignupOtpStep
-                email={otpEmail}
-                onVerify={async (code) => {
-                  await verifySignupOtp(otpEmail, code);
-                  setOtpEmail(null);
-                  finishAuth();
-                }}
-                onResend={() => resendSignupOtp(otpEmail)}
-                onBack={() => {
-                  setOtpEmail(null);
-                  setStatusMessage(null);
-                  setError(null);
-                }}
-              />
-            </div>
+          {!forgotMode && !isRecoveryFlow && (
+            <GoogleSignInButton role="online_student" onError={setError} />
           )}
 
           {/* Form Container */}
           <AnimatePresence mode="wait" initial={false}>
-            {!otpEmail && (
             <motion.form
               key={forgotMode ? 'forgot' : mode}
               onSubmit={handleSubmit}
@@ -1226,31 +1171,11 @@ const StudentAuthPage: React.FC = () => {
                 )}
               </div>
             </motion.form>
-            )}
           </AnimatePresence>
-
-          {/* Development-only demo helper (stripped from production builds) */}
-          {isDemoAccountsAllowed() && !forgotMode && !isRecoveryFlow && (
-            <div className="mt-8 pt-5 border-t border-skilvyn-border flex items-center justify-between gap-3 text-[12px] text-skilvyn-slate">
-              <span>Local dev preview</span>
-              <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
-                <button
-                  type="button"
-                  onClick={() => fillDevDemo('paid')}
-                  className="font-semibold text-skilvyn-navy hover:text-skilvyn-blue transition-colors"
-                >
-                  Paid demo →
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDevDemo('unpaid')}
-                  className="font-semibold text-skilvyn-navy hover:text-skilvyn-blue transition-colors"
-                >
-                  Unpaid demo →
-                </button>
-              </div>
-            </div>
-          )}
+        </div>
+        <div className="w-full max-w-[460px] mx-auto mt-8 pt-5 border-t border-skilvyn-border">
+          <p className="mb-2 text-[11px] uppercase tracking-widest text-skilvyn-slate">Need help? Reach us</p>
+          <ContactLinks />
         </div>
       </section>
     </div>

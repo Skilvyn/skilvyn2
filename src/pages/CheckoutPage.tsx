@@ -3,13 +3,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Lock } from 'lucide-react';
 import { useOnlineAuth } from '../contexts/OnlineAuthContext';
 import { SkilvynLogo } from '../components/SkilvynLogo';
+import { ContactLinks } from '../components/ContactLinks';
 import {
   fetchAffiliateByCode,
   fetchCourseSettings,
   invokeCreateOrder,
   invokeVerifyPayment,
 } from '../services/courseService';
-import { isDemoAccountsAllowed } from '../lib/security';
 
 declare global {
   interface Window {
@@ -363,7 +363,7 @@ const checkoutStyles = `
 `;
 
 const CheckoutPage: React.FC = () => {
-  const { session, role, onlineStudent, loading, refresh, isDemo, updateDemo } = useOnlineAuth();
+  const { session, role, onlineStudent, loading, refresh } = useOnlineAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -525,14 +525,6 @@ const CheckoutPage: React.FC = () => {
     setBusy(true);
     setError(null);
     try {
-      if (isDemo && isDemoAccountsAllowed()) {
-        setPostStep(0);
-        setPostPayment(true);
-        updateDemo({ markPaid: true });
-        setVerifiedSuccess(true);
-        return;
-      }
-
       // Server-side order creation: price, GST, and affiliate split are computed strictly on the backend.
       const order = await invokeCreateOrder(promoStatus === 'valid' ? promo.trim() : undefined);
       if (!order.payment_session_id) {
@@ -814,6 +806,9 @@ const CheckoutPage: React.FC = () => {
               Secured by Cashfree Payments. Enrollment activates only after server-side payment verification.
             </p>
           </div>
+        </div>
+        <div className="max-w-[1180px] mx-auto px-5 pb-10 flex justify-center">
+          <ContactLinks />
         </div>
       </main>
     </div>

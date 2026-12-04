@@ -9,12 +9,11 @@ import {
   markProgress,
 } from '../services/courseService';
 import type { Batch, RecordedLecture, StudentProgressItem } from '../lib/course.types';
-import { demoBatch, demoLectures, loadDemoStudent } from '../lib/demoStudent';
 import { requestAuthorizedMediaUrl } from '../services/sessionService';
 import { isSafeExternalUrl } from '../lib/security';
 
 const StudentVideosPage: React.FC = () => {
-  const { onlineStudent, refresh, isDemo, updateDemo } = useOnlineAuth();
+  const { onlineStudent, refresh } = useOnlineAuth();
 
   const [batch, setBatch] = useState<Batch | null>(null);
   const [lectures, setLectures] = useState<RecordedLecture[]>([]);
@@ -26,16 +25,6 @@ const StudentVideosPage: React.FC = () => {
 
   useEffect(() => {
     if (!onlineStudent) return;
-    if (isDemo) {
-      const saved = loadDemoStudent();
-      const paid = saved?.student.is_paid !== false;
-      setBatch(paid ? demoBatch : null);
-      setLectures(paid ? demoLectures : []);
-      setProgress(paid ? saved?.progress ?? [] : []);
-      setLoading(false);
-      return;
-    }
-
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -64,7 +53,7 @@ const StudentVideosPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [onlineStudent, isDemo]);
+  }, [onlineStudent]);
 
   const watchedIds = useMemo(
     () => new Set(progress.filter((i) => i.item_type === 'lecture').map((i) => i.item_id)),
@@ -91,12 +80,6 @@ const StudentVideosPage: React.FC = () => {
 
   const markWatched = async (lectureId: string) => {
     if (!onlineStudent || watchedIds.has(lectureId)) return;
-    if (isDemo) {
-      updateDemo({ progressItem: { type: 'lecture', id: lectureId } });
-      const saved = loadDemoStudent();
-      setProgress(saved?.progress ?? []);
-      return;
-    }
     await markProgress(onlineStudent.id, 'lecture', lectureId);
     setProgress((prev) => [
       ...prev,
@@ -113,13 +96,6 @@ const StudentVideosPage: React.FC = () => {
 
   const openAuthorizedLecture = async (lec: RecordedLecture) => {
     setError(null);
-    if (isDemo) {
-      if (isSafeExternalUrl(lec.video_url)) {
-        window.open(lec.video_url, '_blank', 'noopener,noreferrer');
-      }
-      await markWatched(lec.id);
-      return;
-    }
     try {
       const authorized = await requestAuthorizedMediaUrl('lecture', lec.id);
       if (!isSafeExternalUrl(authorized.url)) {

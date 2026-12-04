@@ -9,12 +9,11 @@ import {
   markProgress,
 } from '../services/courseService';
 import type { Batch, CourseDay, StudentProgressItem } from '../lib/course.types';
-import { demoBatch, demoDays, loadDemoStudent } from '../lib/demoStudent';
 import { requestAuthorizedMediaUrl } from '../services/sessionService';
 import { isSafeExternalUrl } from '../lib/security';
 
 const StudentPdfsPage: React.FC = () => {
-  const { onlineStudent, refresh, isDemo, updateDemo } = useOnlineAuth();
+  const { onlineStudent, refresh } = useOnlineAuth();
 
   const [batch, setBatch] = useState<Batch | null>(null);
   const [days, setDays] = useState<CourseDay[]>([]);
@@ -25,16 +24,6 @@ const StudentPdfsPage: React.FC = () => {
 
   useEffect(() => {
     if (!onlineStudent) return;
-    if (isDemo) {
-      const saved = loadDemoStudent();
-      const paid = saved?.student.is_paid !== false;
-      setBatch(paid ? demoBatch : null);
-      setDays(paid ? demoDays : []);
-      setProgress(paid ? saved?.progress ?? [] : []);
-      setLoading(false);
-      return;
-    }
-
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -63,7 +52,7 @@ const StudentPdfsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [onlineStudent, isDemo]);
+  }, [onlineStudent]);
 
   const completedDayIds = useMemo(
     () => new Set(progress.filter((i) => i.item_type === 'day').map((i) => i.item_id)),
@@ -85,12 +74,6 @@ const StudentPdfsPage: React.FC = () => {
 
   const markRead = async (dayId: string) => {
     if (!onlineStudent || completedDayIds.has(dayId)) return;
-    if (isDemo) {
-      updateDemo({ progressItem: { type: 'day', id: dayId } });
-      const saved = loadDemoStudent();
-      setProgress(saved?.progress ?? []);
-      return;
-    }
     await markProgress(onlineStudent.id, 'day', dayId);
     setProgress((prev) => [
       ...prev,
@@ -108,13 +91,6 @@ const StudentPdfsPage: React.FC = () => {
   const openAuthorizedMaterial = async (day: CourseDay) => {
     setError(null);
     if (!day.material_url) return;
-    if (isDemo) {
-      if (isSafeExternalUrl(day.material_url)) {
-        window.open(day.material_url, '_blank', 'noopener,noreferrer');
-      }
-      await markRead(day.id);
-      return;
-    }
     try {
       const authorized = await requestAuthorizedMediaUrl('material', day.id);
       if (!isSafeExternalUrl(authorized.url)) {

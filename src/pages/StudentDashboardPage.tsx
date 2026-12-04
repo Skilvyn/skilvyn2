@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CONTACT } from '../lib/contact';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Check, ExternalLink, Play } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -19,18 +20,12 @@ import type {
   StudentProgressItem,
 } from '../lib/course.types';
 import {
-  demoBatch,
-  demoDays,
-  demoLectures,
-  loadDemoStudent,
-} from '../lib/demoStudent';
-import {
   LIVE_DOUBT_SESSIONS,
   TECHSPHERE_30_DAYS,
   TECHSPHERE_MODULES,
 } from '../data/techSphereCurriculum';
 
-const SUPPORT_WHATSAPP = (import.meta.env.VITE_SUPPORT_WHATSAPP as string) || '';
+const SUPPORT_WHATSAPP = CONTACT.whatsappNumber;
 
 function formatCohortDate(dateStr?: string | null): string {
   if (!dateStr) return 'To be announced';
@@ -162,7 +157,7 @@ const dashboardMotionStyles = `
 
 
 const StudentDashboardPage: React.FC = () => {
-  const { profile, onlineStudent, isDemo } = useOnlineAuth();
+  const { profile, onlineStudent } = useOnlineAuth();
   const location = useLocation();
 
   const [batch, setBatch] = useState<Batch | null>(null);
@@ -178,7 +173,7 @@ const StudentDashboardPage: React.FC = () => {
 
   // Load or issue a dedicated, revocable QR verification token (NEVER private_token)
   useEffect(() => {
-    if (!onlineStudent || !onlineStudent.is_paid || isDemo) {
+    if (!onlineStudent || !onlineStudent.is_paid) {
       setPassToken(null);
       setPassCode(null);
       return;
@@ -219,10 +214,10 @@ const StudentDashboardPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [onlineStudent?.id, onlineStudent?.is_paid, isDemo]);
+  }, [onlineStudent?.id, onlineStudent?.is_paid]);
 
   const regeneratePassQr = async () => {
-    if (!onlineStudent || !onlineStudent.is_paid || isDemo) return;
+    if (!onlineStudent || !onlineStudent.is_paid) return;
     setPassBusy(true);
     try {
       const issued = await issueOrRegeneratePass('regenerate');
@@ -243,17 +238,6 @@ const StudentDashboardPage: React.FC = () => {
 
   useEffect(() => {
     if (!onlineStudent) return;
-    if (isDemo) {
-      const saved = loadDemoStudent();
-      const paid = saved?.student.is_paid !== false;
-      setBatch(paid ? demoBatch : null);
-      setDays(paid ? demoDays : []);
-      setLectures(paid ? demoLectures : []);
-      setProgress(paid ? saved?.progress ?? [] : []);
-      setLoadingData(false);
-      return;
-    }
-
     let cancelled = false;
     (async () => {
       setLoadingData(true);
@@ -286,7 +270,7 @@ const StudentDashboardPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [onlineStudent, isDemo]);
+  }, [onlineStudent]);
 
   // Honor #module-N deep links (e.g. from ⌘K global search)
   useEffect(() => {
@@ -459,7 +443,7 @@ const StudentDashboardPage: React.FC = () => {
   }
 
   const fullName =
-    (profile?.full_name || '').replace(/\s*\(demo\)\s*$/i, '').trim() || 'Student';
+    (profile?.full_name || '').trim() || 'Student';
 
   const completedDaysCount = completedDayIds.size;
   const batchCode = batch
@@ -472,7 +456,7 @@ const StudentDashboardPage: React.FC = () => {
 
   const canJoinMeet = Boolean(batch?.meet_link && onlineStudent.is_paid);
   const studentIdCode = `SKV-${onlineStudent.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-  const verificationCode = passCode || (isDemo ? 'DEMO-PASS' : 'UNISSUED');
+  const verificationCode = passCode || 'UNISSUED';
   const computedEndDate = batch?.end_date || addCohortDays(batch?.start_date, 29);
   const cleanWhatsapp = SUPPORT_WHATSAPP.replace(/\D/g, '');
   const whatsappHref = cleanWhatsapp
@@ -615,14 +599,12 @@ const StudentDashboardPage: React.FC = () => {
                   {onlineStudent.is_paid
                     ? passBusy
                       ? 'Generating secure QR…'
-                      : isDemo
-                      ? 'QR verification is active on live enrolled accounts'
                       : 'Click below to issue pass QR'
                     : 'QR available after payment confirmation'}
                 </div>
               )}
               <span className="font-mono text-[10px] tracking-wider text-skilvyn-slate">{verificationCode}</span>
-              {onlineStudent.is_paid && !isDemo && (
+              {onlineStudent.is_paid && (
                 <button
                   type="button"
                   disabled={passBusy}

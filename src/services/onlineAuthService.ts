@@ -32,9 +32,8 @@ export async function fetchOnlineProfile(
 
 /**
  * Creates the profile + student/affiliate rows from the sign-up details that
- * were stored in auth user metadata. This runs only once the user has a real
- * session (i.e. after the email OTP has been verified), because RLS needs
- * auth.uid() to be set.
+ * were stored in auth user metadata. This runs once the user has a real
+ * session, because RLS needs auth.uid() to be set.
  */
 const inflightAccountRows = new Map<string, Promise<boolean>>();
 
@@ -50,14 +49,46 @@ function createAccountRows(user: User): Promise<boolean> {
   return run;
 }
 
+const OAUTH_ROLE_KEY = 'skilvyn_oauth_role';
+
+function readPendingOAuthRole(): OnlineRole | null {
+  if (typeof window === 'undefined') return null;
+  const fromUrl = new URLSearchParams(window.location.search).get('oauth_role');
+  const stored = window.sessionStorage.getItem(OAUTH_ROLE_KEY);
+  const role = fromUrl || stored;
+  return role === 'online_student' || role === 'affiliate' ? role : null;
+}
+
+function clearPendingOAuthRole() {
+  if (typeof window === 'undefined') return;
+  window.sessionStorage.removeItem(OAUTH_ROLE_KEY);
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('oauth_role')) return;
+  url.searchParams.delete('oauth_role');
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  window.history.replaceState({}, '', next);
+}
+
 async function createAccountRowsOnce(user: User): Promise<boolean> {
   const meta = (user.user_metadata || {}) as Record<string, string | undefined>;
-  const role = meta.role as OnlineRole | undefined;
-  if (role !== 'online_student' && role !== 'affiliate') return false;
+  let role = meta.role as OnlineRole | undefined;
+  if (role !== 'online_student' && role !== 'affiliate') {
+    const pending = readPendingOAuthRole();
+    if (!pending) return false;
+    role = pending;
+  }
 
   const email = (user.email || '').toLowerCase();
-  const fullName = meta.full_name || email.split('@')[0] || 'Student';
+  const fullName =
+    (meta.full_name || meta.name || '').trim() || email.split('@')[0] || 'Student';
   const phone = meta.phone || null;
+  const avatar = meta.avatar_url || meta.picture || null;
+
+  if (meta.role !== role || !meta.full_name) {
+    await supabase.auth
+      .updateUser({ data: { role, full_name: fullName } })
+      .catch(() => undefined);
+  }
 
   const { error: profileError } = await supabase.from('profiles').upsert(
     {
@@ -66,6 +97,7 @@ async function createAccountRowsOnce(user: User): Promise<boolean> {
       full_name: fullName,
       role,
       phone,
+      avatar_url: avatar,
       is_active: true,
     },
     { onConflict: 'id' }
@@ -88,7 +120,45 @@ async function createAccountRowsOnce(user: User): Promise<boolean> {
       terms_version: meta.terms_version ?? null,
     });
   }
+  clearPendingOAuthRole();
   return true;
+}
+
+/** Sends the browser to Google. The account is created when Google redirects back. */
+export async function signInWithGoogle(role: OnlineRole) {
+  if (typeof window === 'undefined') throw new Error('Google sign-in is only available in the browser.');
+  window.sessionStorage.setItem(OAUTH_ROLE_KEY, role);
+  const redirectTo = `${window.location.origin}${window.location.pathname}?oauth_role=${role}`;
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: { prompt: 'select_account' },
+    },
+  });
+  if (error) {
+    window.sessionStorage.removeItem(OAUTH_ROLE_KEY);
+    if (/provider is not enabled|unsupported provider|validation_failed/i.test(error.message)) {
+      throw new Error(
+        'Google sign-in is not switched on in Supabase yet. Enable the Google provider, then try again.'
+      );
+    }
+    throw error;
+  }
+}
+
+/** Reads an OAuth failure that Supabase sent back on the redirect URL, then removes it. */
+export function consumeOAuthError(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get('error_description') || params.get('error');
+  if (!raw) return null;
+  params.delete('error');
+  params.delete('error_description');
+  params.delete('error_code');
+  const next = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`;
+  window.history.replaceState({}, '', next);
+  return decodeURIComponent(raw.replace(/\+/g, ' '));
 }
 
 /** Called when a verified user has no profile row yet. */
@@ -99,10 +169,12 @@ export async function ensureAccountForCurrentUser(): Promise<boolean> {
 }
 
 export interface SignUpResult {
-  /** True when the user must enter the emailed 6-digit code before signing in. */
-  needsEmailOtp: boolean;
+  needsEmailOtp: false;
   email: string;
 }
+
+const CONFIRM_EMAIL_MSG =
+  'Supabase is still requiring an email code. Turn off "Confirm email" under Authentication → Providers → Email, then create the account again.';
 
 export async function signUpOnline(params: {
   email: string;
@@ -117,6 +189,7 @@ export async function signUpOnline(params: {
   const { password, fullName, role, phone, student, termsVersion } = params;
   const email = params.email.trim().toLowerCase();
 
+  // No email code. The account is created from the form details and signed in immediately.
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -140,41 +213,34 @@ export async function signUpOnline(params: {
       },
     },
   });
-  if (error) throw error;
-  if (!data.user) throw new Error('Signup failed.');
-
-  // Avoid account enumeration: return the same OTP flow when identities is empty
+  if (error) {
+    if (/already registered|already exists/i.test(error.message)) {
+      throw new Error('An account with this email already exists. Please sign in.');
+    }
+    if (/rate limit|confirmation email|error sending/i.test(error.message)) {
+      throw new Error(CONFIRM_EMAIL_MSG);
+    }
+    throw error;
+  }
+  if (!data.user) throw new Error('Could not create the account. Please try again.');
   if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    return { needsEmailOtp: true, email };
+    throw new Error('An account with this email already exists. Please sign in.');
   }
 
-  if (data.session) {
-    // Email confirmation is disabled in Supabase: no OTP can be required.
-    await createAccountRows(data.user);
-    return { needsEmailOtp: false, email };
+  let user = data.user;
+  if (!data.session) {
+    const signedIn = await supabase.auth.signInWithPassword({ email, password });
+    if (signedIn.error || !signedIn.data.user) {
+      if (signedIn.error && /email not confirmed/i.test(signedIn.error.message)) {
+        throw new Error(CONFIRM_EMAIL_MSG);
+      }
+      throw new Error(signedIn.error?.message || 'Account created, but sign-in failed. Please sign in.');
+    }
+    user = signedIn.data.user;
   }
 
-  return { needsEmailOtp: true, email };
-}
-
-export async function verifySignupOtp(email: string, token: string) {
-  const { data, error } = await supabase.auth.verifyOtp({
-    email: email.trim().toLowerCase(),
-    token: token.replace(/\D/g, ''),
-    type: 'signup',
-  });
-  if (error) throw error;
-  if (!data.user) throw new Error('Verification failed. Please try again.');
-  await createAccountRows(data.user);
-  return data;
-}
-
-export async function resendSignupOtp(email: string) {
-  const { error } = await supabase.auth.resend({
-    type: 'signup',
-    email: email.trim().toLowerCase(),
-  });
-  if (error) throw error;
+  await createAccountRows(user);
+  return { needsEmailOtp: false, email };
 }
 
 export async function signInOnline(email: string, password: string) {
@@ -192,10 +258,8 @@ export async function signInOnline(email: string, password: string) {
   });
   if (error) {
     await recordLoginFailure(normalized);
-    // Preserve explicit email-confirmation hint only when needed for OTP handoff;
-    // keep credential errors generic to prevent account enumeration.
     if (/email not confirmed/i.test(error.message)) {
-      throw error;
+      throw new Error(CONFIRM_EMAIL_MSG);
     }
     throw new Error('Invalid email or password. Please check your credentials and try again.');
   }
@@ -213,52 +277,41 @@ export async function updatePasswordOnline(newPassword: string) {
 }
 
 export async function requestPasswordResetOnline(email: string) {
-  const redirectTo =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/student/auth?recovery=1`
-      : undefined;
-  const { error } = await supabase.auth.resetPasswordForEmail(
-    email.trim().toLowerCase(),
-    redirectTo ? { redirectTo } : undefined
-  );
-  // Suppress account-existence leaks; only surface rate-limit errors
-  if (error && /rate limit|too many/i.test(error.message)) {
-    throw new Error('Too many reset requests. Please wait a few minutes and try again.');
-  }
+  // Reset email is sent by our Edge Function via Gmail SMTP. The response is the
+  // same whether or not the account exists (no account enumeration).
+  await invokeAuthEmail('password_reset_request', {
+    email: email.trim().toLowerCase(),
+  });
 }
-
 // ─── Email change (account email) ───────────────────────────────────────────
 
-/** Sends a 6-digit code to the NEW address. The email only changes after verify. */
+/** Sends a 6-digit code (via Gmail SMTP) to the NEW address. The email only changes after verify. */
 export async function requestAccountEmailChange(newEmail: string) {
-  const { error } = await supabase.auth.updateUser({
+  await invokeOtpFunction('send-email-otp', {
+    purpose: 'account_email',
     email: newEmail.trim().toLowerCase(),
   });
-  if (error) throw error;
 }
 
 export async function verifyAccountEmailChange(newEmail: string, token: string) {
-  const email = newEmail.trim().toLowerCase();
-  const { data, error } = await supabase.auth.verifyOtp({
-    email,
-    token: token.replace(/\D/g, ''),
-    type: 'email_change',
+  await invokeOtpFunction('verify-email-otp', {
+    purpose: 'account_email',
+    email: newEmail.trim().toLowerCase(),
+    code: token.replace(/\D/g, ''),
   });
-  if (error) throw error;
-  if (data.user) {
-    await supabase.from('profiles').update({ email }).eq('id', data.user.id);
-  }
+  // Pull the updated email into the local session (best effort).
+  await supabase.auth.refreshSession().catch(() => undefined);
 }
-
 // ─── Email change (Google Meet Gmail) ───────────────────────────────────────
 
-async function invokeOtpFunction(
-  name: 'send-email-otp' | 'verify-email-otp',
-  body: Record<string, unknown>
+async function invokeEdge(
+  name: string,
+  body: Record<string, unknown>,
+  headers?: Record<string, string>
 ) {
   const { data, error } = await supabase.functions.invoke(name, {
     body,
-    headers: sessionHeaders(),
+    ...(headers ? { headers } : {}),
   });
   if (error) {
     let message = error.message;
@@ -266,6 +319,11 @@ async function invokeOtpFunction(
     if (ctx && typeof ctx.json === 'function') {
       const parsed = await ctx.json().catch(() => null);
       if (parsed && typeof parsed.error === 'string') message = parsed.error;
+      else if (parsed && typeof parsed.message === 'string') message = parsed.message;
+    }
+    if (/not found|failed to send a request/i.test(message)) {
+      message =
+        'Auth email function is not deployed on Supabase yet. Deploy auth-email, then try again.';
     }
     throw new Error(message);
   }
@@ -273,6 +331,21 @@ async function invokeOtpFunction(
     throw new Error(String((data as { error: unknown }).error));
   }
   return data;
+}
+
+/** Public (pre-login) auth emails sent through Gmail SMTP by the `auth-email` function. */
+function invokeAuthEmail(
+  action: 'signup_start' | 'signup_verify' | 'signup_resend' | 'password_reset_request',
+  body: Record<string, unknown>
+) {
+  return invokeEdge('auth-email', { action, ...body });
+}
+
+function invokeOtpFunction(
+  name: 'send-email-otp' | 'verify-email-otp',
+  body: Record<string, unknown>
+) {
+  return invokeEdge(name, body, sessionHeaders());
 }
 
 export async function sendMeetGmailOtp(email: string) {

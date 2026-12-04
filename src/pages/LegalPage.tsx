@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { ContactLinks } from '../components/ContactLinks';
 import { useSearchParams } from 'react-router-dom';
 import { Search, ChevronRight, ChevronDown, Copy, Check, ArrowLeft, Shield, BookOpen, FileText, Lock, Users, School, AlertCircle, Clock, Server, ExternalLink, Home, Mail, Phone, MapPin, Building, Award, Eye, Zap, Link as LinkIcon, Menu, X, TrendingUp, User } from 'lucide-react';
 
@@ -171,13 +172,13 @@ const policyData: PolicySection[] = [
         </p>
         <h4 className="font-semibold text-[#0A0F1A]">1. Data we collect</h4>
         <ul className="list-disc pl-5 space-y-1">
-          <li><strong>Students:</strong> name, email address, phone/WhatsApp number, category (school student, college student, working professional or entrepreneur), institute/organisation name, parent/guardian relation, name and mobile number, Google account (Gmail) used for live classes, profile photo, learning progress, doubts submitted, and order/payment references.</li>
+          <li><strong>Students:</strong> name, email address, phone/WhatsApp number, category (school student, college student, working professional or entrepreneur), institute/organisation name, parent/guardian relation, name and mobile number, Google account (Gmail) used for live classes, profile photo, learning progress, doubts submitted, and order/payment references. If you choose Continue with Google, we receive the name, email and profile photo from that Google account.</li>
           <li><strong>Partners:</strong> name, email address, phone number, UPI ID and/or bank account holder name, account number and IFSC, referral activity, commission, wallet and withdrawal history.</li>
           <li><strong>Technical data:</strong> IP address, device and browser information, and security logs.</li>
         </ul>
         <h4 className="font-semibold text-[#0A0F1A]">2. Why we use it</h4>
         <ul className="list-disc pl-5 space-y-1">
-          <li>To create and verify your account (including email OTP verification) and deliver the course.</li>
+          <li>To create your account from the details you provide and deliver the course.</li>
           <li>To give access to live classes, recordings and study material.</li>
           <li>To contact a parent/guardian about enrolment, safety or important course matters.</li>
           <li>To process payments, calculate commissions and pay out partner withdrawals.</li>
@@ -197,7 +198,7 @@ const policyData: PolicySection[] = [
         </p>
         <h4 className="font-semibold text-[#0A0F1A]">6. Emails you will receive</h4>
         <p>
-          Verification codes (OTP) and the enrolment confirmation are sent automatically. Other messages, such as class links, batch details and course updates, are sent manually by the Skilvyn team.
+          The enrolment confirmation is sent automatically. Changing your account email or live-class Gmail sends a verification code. Other messages, such as class links, batch details and course updates, are sent manually by the Skilvyn team.
         </p>
         <h4 className="font-semibold text-[#0A0F1A]">7. Retention</h4>
         <p>
@@ -254,7 +255,7 @@ const policyData: PolicySection[] = [
         <p>These terms apply to students who register for Skilvyn TechSphere.</p>
         <h4 className="font-semibold text-[#0A0F1A]">1. Registration</h4>
         <p>
-          You can create your own student account. You must provide accurate details, verify your email with the OTP we send, and give a parent/guardian name and mobile number. Changing your account email or live-class Gmail also requires OTP verification.
+          You can create your own student account. You must provide accurate details and a parent/guardian name and mobile number. Changing your account email or live-class Gmail requires a verification code.
         </p>
         <h4 className="font-semibold text-[#0A0F1A]">2. Enrollment and fee</h4>
         <p>
@@ -290,7 +291,7 @@ const policyData: PolicySection[] = [
         </p>
         <h4 className="font-semibold text-[#0A0F1A]">1. Joining</h4>
         <p>
-          You can register as a partner with a verified email (OTP) and accurate details. You will receive a personal promo code and referral link.
+          You can register as a partner with your email and accurate details. You will receive a personal promo code and referral link.
         </p>
         <h4 className="font-semibold text-[#0A0F1A]">2. Commission: ₹150 per paid enrolment</h4>
         <p>
@@ -1020,7 +1021,7 @@ const LegalPage: React.FC = () => {
       <footer className="bg-white border-t border-[#E2E8F0] mt-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#64748B]">
-            
+            <ContactLinks />
           </div>
           
         </div>

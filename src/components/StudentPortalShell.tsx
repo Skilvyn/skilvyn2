@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Search, X } from 'lucide-react';
 import { useOnlineAuth } from '../contexts/OnlineAuthContext';
 import { SkilvynLogo } from './SkilvynLogo';
+import { ContactLinks } from './ContactLinks';
 import type { Batch } from '../lib/course.types';
 import { TECHSPHERE_30_DAYS, TECHSPHERE_MODULES } from '../data/techSphereCurriculum';
 
@@ -32,7 +33,7 @@ export const StudentPortalShell: React.FC<StudentPortalShellProps> = ({
   children,
   batch,
 }) => {
-  const { profile, onlineStudent, signOut, isDemo } = useOnlineAuth();
+  const { profile, onlineStudent, signOut } = useOnlineAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -171,12 +172,6 @@ export const StudentPortalShell: React.FC<StudentPortalShellProps> = ({
                 </kbd>
               </button>
 
-              {isDemo && (
-                <span className="hidden sm:inline-block text-[11px] font-semibold text-skilvyn-gold bg-skilvyn-gold/15 border border-skilvyn-gold/30 px-2 py-0.5 rounded">
-                  Demo
-                </span>
-              )}
-
               <Link
                 to="/student/profile"
                 className="hidden sm:inline-flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-md hover:bg-white/10 transition-colors"
@@ -313,6 +308,9 @@ export const StudentPortalShell: React.FC<StudentPortalShellProps> = ({
 
       {/* ================= MINIMAL ACADEMIC FOOTER ================= */}
       <footer className="border-t border-skilvyn-border bg-skilvyn-ivory mt-16">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <ContactLinks />
+        </div>
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12px] text-skilvyn-slate">
           <p>
             © {new Date().getFullYear()} Heliophania Anamorphe Private Limited ·{' '}

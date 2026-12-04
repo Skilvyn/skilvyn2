@@ -15,24 +15,29 @@ Then run `supabase/affiliate-portal.sql` (partner terms columns, wallet-edit gua
 
 Then run `supabase/affiliate-payouts.sql` (see section 5). It replaces the old wallet helper, adds the append-only wallet ledger, the withdrawal state machine, webhook event log, and admin settings. Run it once, in the same SQL editor, after `affiliate-portal.sql`.
 
-## 1b. Email OTP (Supabase Dashboard → Authentication)
-- **Providers → Email**: enable **Confirm email**.
-- **Providers → Email**: turn **OFF "Secure email change"** (so only the new address gets the code).
-- **Email Templates**: edit **Confirm signup** and **Change Email Address** so the body shows the code, e.g. `Your Skilvyn code is {{ .Token }}`.
-- Recommended: configure a custom SMTP (e.g. Gmail app password) under Authentication → SMTP; the default sender is heavily rate-limited.
+## 1b. Auth emails — Gmail SMTP only (Supabase mailer is NOT used)
+Password reset and email-change codes are sent by our Edge Functions
+(`auth-email`, `send-email-otp`, `verify-email-otp`) through your Gmail SMTP secrets. Supabase's
+built-in mailer / Authentication → SMTP are never involved, so there is no "email rate limit exceeded".
 
+1. Run `supabase/gmail-auth-email.sql` in the SQL Editor (adds `auth_lookup_user_by_email`, service_role only).
+2. **Authentication → Providers → Email → turn "Confirm email" OFF.** Sign-up now collects details only (no email OTP); with it ON, new users could not sign in.
+3. **Authentication → URL Configuration**: add your site URL and `https://<your-domain>/student/auth` to Redirect URLs (password-reset link lands there).
+4. Optional hardening once everything works: Authentication → Sign In / Providers → turn OFF "Allow new users to sign up" (only `auth-email` can then create users via the admin API).
+5. Set `SMTP_*` + `EMAIL_FROM` secrets and deploy: `supabase functions deploy auth-email send-email-otp verify-email-otp`.
 ## 2. Edge functions
 Deploy from repo root:
 
 ```bash
 supabase functions deploy create-order
-supabase functions deploy cashfree-webhook
+supabase functions deploy cashfree-webhook --no-verify-jwt
 supabase functions deploy request-payout
 supabase functions deploy affiliate-upi
 supabase functions deploy cashfree-payout-webhook --no-verify-jwt
 supabase functions deploy payout-status-sync
 supabase functions deploy admin-payouts
 supabase functions deploy notify-course-update
+supabase functions deploy auth-email
 supabase functions deploy send-email-otp
 supabase functions deploy verify-email-otp
 ```
@@ -97,7 +102,7 @@ Withdrawals are sent only from Edge Functions to a partner's **verified UPI ID**
 | `CASHFREE_PAYOUT_CLIENT_SECRET` | Payouts client secret |
 | `CASHFREE_PAYOUT_WEBHOOK_SECRET` | Webhook signing secret (recommended) |
 
-If any value is missing, the admin panel shows **Not configured**, withdrawals stay disabled, and the partner sees a clear message. There is no silent fallback to demo success.
+If any value is missing, the admin panel shows **Not configured**, withdrawals stay disabled, and the partner sees a clear message. There is no silent fallback to fake success.
 
 ### 5d. Sandbox test (must pass before any live use)
 1. In **Admin → Partner Payouts**, confirm the status shows **Connected · Sandbox**.
@@ -118,4 +123,3 @@ If any value is missing, the admin panel shows **Not configured**, withdrawals s
 - Never edit a historical payout row. Use **Manual wallet adjustment** for corrections; it creates an attributed ledger entry.
 - A payout with no Cashfree record can be resolved as unsent only with a written reason. The reserved amount is then released.
 - Pause a single partner from **Partner payout eligibility** without affecting other partners.
-- Demo partner accounts cannot withdraw.

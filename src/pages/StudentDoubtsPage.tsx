@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CONTACT } from '../lib/contact';
 import { ExternalLink, Paperclip } from 'lucide-react';
 import { useOnlineAuth } from '../contexts/OnlineAuthContext';
 import { StudentPortalShell } from '../components/StudentPortalShell';
@@ -8,11 +9,9 @@ import {
   fetchStudentDoubts,
 } from '../services/courseService';
 import type { Batch, StudentDoubt } from '../lib/course.types';
-import { demoBatch, loadDemoStudent } from '../lib/demoStudent';
 import { TECHSPHERE_MODULES } from '../data/techSphereCurriculum';
 
-const SUPPORT_WHATSAPP =
-  (import.meta.env.VITE_SUPPORT_WHATSAPP as string) || '';
+const SUPPORT_WHATSAPP = CONTACT.whatsappNumber;
 
 function buildWhatsAppUrl(params: {
   studentName: string;
@@ -41,7 +40,7 @@ function buildWhatsAppUrl(params: {
 }
 
 const StudentDoubtsPage: React.FC = () => {
-  const { profile, onlineStudent, isDemo, updateDemo } = useOnlineAuth();
+  const { profile, onlineStudent } = useOnlineAuth();
   const [batch, setBatch] = useState<Batch | null>(null);
   const [doubts, setDoubts] = useState<StudentDoubt[]>([]);
   const [domainName, setDomainName] = useState(TECHSPHERE_MODULES[0].title);
@@ -60,15 +59,6 @@ const StudentDoubtsPage: React.FC = () => {
   useEffect(() => {
     if (!onlineStudent) return;
     setWhatsappNumber((prev) => prev || onlineStudent.phone || '');
-    if (isDemo) {
-      const saved = loadDemoStudent();
-      const paid = saved?.student.is_paid !== false;
-      setBatch(paid ? demoBatch : null);
-      setDoubts(paid ? saved?.doubts ?? [] : []);
-      setLoading(false);
-      return;
-    }
-
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -93,7 +83,7 @@ const StudentDoubtsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [onlineStudent, isDemo]);
+  }, [onlineStudent]);
 
   const batchLabel = batch
     ? `Batch #${String(batch.batch_number ?? 1).padStart(2, '0')} (${batch.name})`
@@ -116,17 +106,11 @@ const StudentDoubtsPage: React.FC = () => {
         whatsapp_number: whatsappNumber.trim(),
       };
 
-      if (isDemo) {
-        updateDemo({ doubt: payload });
-        const saved = loadDemoStudent();
-        setDoubts(saved?.doubts ?? []);
-      } else {
-        const created = await createStudentDoubt({
-          online_student_id: onlineStudent.id,
-          ...payload,
-        });
-        setDoubts((prev) => [created, ...prev]);
-      }
+      const created = await createStudentDoubt({
+        online_student_id: onlineStudent.id,
+        ...payload,
+      });
+      setDoubts((prev) => [created, ...prev]);
 
       const whatsappUrl = buildWhatsAppUrl({
         studentName: profile?.full_name || 'Student',

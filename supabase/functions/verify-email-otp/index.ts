@@ -1,6 +1,7 @@
 import { preflightResponse, jsonResponse } from '../_shared/cors.ts';
 import { adminClient } from '../_shared/supabase.ts';
 import { hashOtp, safeEqual } from '../_shared/otp.ts';
+import { sendEmail } from '../_shared/email.ts';
 import {
   logSecurityAudit,
   readJsonBody,
@@ -18,7 +19,7 @@ Deno.serve(async (req) => {
 
   const admin = adminClient();
   const auth = await requireAuthenticatedUser(req, admin, {
-    allowedRoles: ['online_student'],
+    allowedRoles: ['online_student', 'affiliate'],
     enforceStudentSession: true,
   });
   if (auth.ok === false) {
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const code = typeof body.code === 'string' ? body.code.replace(/\D/g, '') : '';
 
-    if (purpose !== 'meet_gmail') return jsonResponse({ error: 'Invalid purpose.' }, 400, req);
+    if (purpose !== 'meet_gmail' && purpose !== 'account_email') return jsonResponse({ error: 'Invalid purpose.' }, 400, req);
     if (!email || code.length !== 6) {
       return jsonResponse({ error: 'Enter the 6-digit code.' }, 400, req);
     }
@@ -77,22 +78,62 @@ Deno.serve(async (req) => {
       .update({ consumed_at: new Date().toISOString() })
       .eq('id', otp.id);
 
-    const { error: updateError } = await admin
-      .from('online_students')
-      .update({ enrolled_gmail: email })
-      .eq('profile_id', user.id);
-    if (updateError) throw updateError;
+    if (purpose === 'meet_gmail') {
+      const { error: updateError } = await admin
+        .from('online_students')
+        .update({ enrolled_gmail: email })
+        .eq('profile_id', user.id);
+      if (updateError) throw updateError;
 
-    await logSecurityAudit(admin, {
-      eventType: 'meet_gmail_verified_and_updated',
-      severity: 'info',
-      actorUserId: user.id,
-      actorRole: profile.role,
-      targetType: 'online_student',
-      targetId: user.id,
-      req,
-    });
+      await logSecurityAudit(admin, {
+        eventType: 'meet_gmail_verified_and_updated',
+        severity: 'info',
+        actorUserId: user.id,
+        actorRole: profile.role,
+        targetType: 'online_student',
+        targetId: user.id,
+        req,
+      });
+    } else {
+      // account_email: change the login email (no Supabase mailer involved).
+      const oldEmail = (user.email || profile.email || '').toLowerCase();
+      const { error: authUpdateError } = await admin.auth.admin.updateUserById(user.id, {
+        email,
+        email_confirm: true,
+      });
+      if (authUpdateError) {
+        return jsonResponse(
+          { error: 'This email address cannot be used for your account.' },
+          400,
+          req
+        );
+      }
+      await admin.from('profiles').update({ email }).eq('id', user.id);
 
+      await logSecurityAudit(admin, {
+        eventType: 'account_email_changed',
+        severity: 'warning',
+        actorUserId: user.id,
+        actorRole: profile.role,
+        targetType: 'auth_user',
+        targetId: user.id,
+        req,
+      });
+
+      // Tell the previous address so a hijacked session can't silently change the email.
+      if (oldEmail && oldEmail !== email) {
+        try {
+          await sendEmail({
+            to: oldEmail,
+            subject: 'Your Skilvyn account email was changed',
+            template: 'account_email_changed',
+            html: '<p>The email address on your Skilvyn account was just changed. If this was not you, contact support immediately.</p>',
+          });
+        } catch {
+          // Notification is best-effort.
+        }
+      }
+    }
     return jsonResponse({ ok: true, email }, 200, req);
   } catch (e) {
     console.error('verify-email-otp error:', e instanceof Error ? e.message : 'unknown');

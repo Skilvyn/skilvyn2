@@ -18,11 +18,9 @@ import type {
 import {
   ensureAccountForCurrentUser,
   fetchOnlineProfile,
-  resendSignupOtp,
   signInOnline,
   signOutOnline,
   signUpOnline,
-  verifySignupOtp,
   type OnlineProfile,
   type SignUpResult,
 } from '../services/onlineAuthService';
@@ -33,24 +31,8 @@ import {
   fetchOnlineStudentByProfile,
 } from '../services/courseService';
 import {
-  clearDemoStudent,
-  demoStudentKind,
-  loadDemoStudent,
-  saveDemoStudent,
-  startDemoStudent,
-  type DemoStudentState,
-} from '../lib/demoStudent';
-import {
-  clearDemoAffiliate,
-  isDemoAffiliateLogin,
-  loadDemoAffiliate,
-  startDemoAffiliate,
-  type DemoAffiliateState,
-} from '../lib/demoAffiliate';
-import {
   clearActiveSessionToken,
   getActiveSessionToken,
-  isDemoAccountsAllowed,
 } from '../lib/security';
 import {
   logoutAllMyDevices,
@@ -84,26 +66,9 @@ interface OnlineAuthValue {
     student?: StudentSignupDetails;
     termsVersion?: string;
   }) => Promise<SignUpResult>;
-  verifySignupOtp: (email: string, code: string) => Promise<void>;
-  resendSignupOtp: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   logoutAllDevices: () => Promise<void>;
   refresh: () => Promise<void>;
-  isDemo: boolean;
-  updateDemo: (patch: {
-    fullName?: string;
-    phone?: string;
-    gmail?: string;
-    photoUrl?: string;
-    progressItem?: { type: 'day' | 'lecture'; id: string };
-    markPaid?: boolean;
-    doubt?: {
-      domain_name: string;
-      topic: string;
-      question: string;
-      whatsapp_number: string;
-    };
-  }) => void;
 }
 
 const OnlineAuthContext = createContext<OnlineAuthValue | undefined>(undefined);
@@ -118,49 +83,10 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [affiliate, setAffiliate] = useState<Affiliate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isDemo, setIsDemo] = useState(false);
   const [sessionRevokedReason, setSessionRevokedReason] =
     useState<SessionRevokedReason>(null);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const validatingRef = useRef(false);
-
-  const applyDemo = useCallback((state: DemoStudentState) => {
-    setIsDemo(true);
-    setProfile(state.profile);
-    setOnlineStudent(state.student);
-    setAffiliate(null);
-    setError(null);
-    setSession({ user: { id: state.profile.id, email: state.profile.email } } as Session);
-  }, []);
-
-  const applyDemoAffiliate = useCallback((state: DemoAffiliateState) => {
-    setIsDemo(true);
-    setProfile(state.profile);
-    setOnlineStudent(null);
-    setAffiliate(state.affiliate);
-    setError(null);
-    setSession({ user: { id: state.profile.id, email: state.profile.email } } as Session);
-  }, []);
-
-  /** Applies whichever demo session is active (only when demo mode is permitted). */
-  const applyAnyDemo = useCallback((): boolean => {
-    if (!isDemoAccountsAllowed()) {
-      clearDemoStudent();
-      clearDemoAffiliate();
-      return false;
-    }
-    const student = loadDemoStudent();
-    if (student) {
-      applyDemo(student);
-      return true;
-    }
-    const partner = loadDemoAffiliate();
-    if (partner) {
-      applyDemoAffiliate(partner);
-      return true;
-    }
-    return false;
-  }, [applyDemo, applyDemoAffiliate]);
 
   const forceLocalLogout = useCallback(async (reason: SessionRevokedReason) => {
     clearActiveSessionToken();
@@ -209,7 +135,6 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const refresh = useCallback(async () => {
-    if (applyAnyDemo()) return;
     const { data } = await supabase.auth.getSession();
     setSession(data.session);
     if (data.session?.user) {
@@ -219,18 +144,13 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setOnlineStudent(null);
       setAffiliate(null);
     }
-  }, [applyAnyDemo, load]);
+  }, [load]);
 
   useEffect(() => {
     let mounted = true;
 
     (async () => {
       setLoading(true);
-      if (applyAnyDemo()) {
-        if (!mounted) return;
-        setLoading(false);
-        return;
-      }
       const { data } = await supabase.auth.getSession();
       if (!mounted) return;
       setSession(data.session);
@@ -252,7 +172,6 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (event === 'PASSWORD_RECOVERY') {
         setRecoveryMode(true);
       }
-      if (isDemoAccountsAllowed() && (loadDemoStudent() || loadDemoAffiliate())) return;
       setSession(next);
       if (next?.user) {
         try {
@@ -271,12 +190,12 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       mounted = false;
       sub.subscription.unsubscribe();
     };
-  }, [applyAnyDemo, load]);
+  }, [load]);
 
   // Single Active Device Enforcement: periodically & on tab focus revalidate the student's server session.
   // If another device logged in (or an admin revoked this session), immediately sign out Device A.
   const checkActiveDeviceSession = useCallback(async () => {
-    if (isDemo || !session?.user || profile?.role !== 'online_student') return;
+    if (!session?.user || profile?.role !== 'online_student') return;
     if (validatingRef.current) return;
     validatingRef.current = true;
     try {
@@ -293,10 +212,10 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       validatingRef.current = false;
     }
-  }, [isDemo, session, profile, forceLocalLogout]);
+  }, [session, profile, forceLocalLogout]);
 
   useEffect(() => {
-    if (isDemo || !session?.user || profile?.role !== 'online_student') return;
+    if (!session?.user || profile?.role !== 'online_student') return;
 
     const timer = window.setInterval(() => {
       void checkActiveDeviceSession();
@@ -319,29 +238,18 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onFocus);
     };
-  }, [isDemo, session, profile, checkActiveDeviceSession]);
+  }, [session, profile, checkActiveDeviceSession]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
       setError(null);
       setSessionRevokedReason(null);
-      if (isDemoAccountsAllowed()) {
-        const demoKind = demoStudentKind(email, password);
-        if (demoKind) {
-          applyDemo(startDemoStudent(demoKind));
-          return;
-        }
-        if (isDemoAffiliateLogin(email, password)) {
-          applyDemoAffiliate(startDemoAffiliate());
-          return;
-        }
-      }
       await signInOnline(email, password);
       // Atomically create server session & revoke any previous student device
       await registerDeviceSession();
       await refresh();
     },
-    [applyDemo, applyDemoAffiliate, refresh]
+    [refresh]
   );
 
   const signUp = useCallback(
@@ -357,118 +265,17 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setError(null);
       setSessionRevokedReason(null);
       const result = await signUpOnline(params);
-      if (!result.needsEmailOtp) {
-        await registerDeviceSession();
-        await refresh();
-      }
+      await registerDeviceSession();
+      await refresh();
       return result;
     },
     [refresh]
   );
 
-  const verifySignup = useCallback(
-    async (email: string, code: string) => {
-      setError(null);
-      setSessionRevokedReason(null);
-      await verifySignupOtp(email, code);
-      await registerDeviceSession();
-      await refresh();
-    },
-    [refresh]
-  );
-
-  const resendSignup = useCallback(async (email: string) => {
-    await resendSignupOtp(email);
-  }, []);
-
-  const updateDemo = useCallback(
-    (patch: {
-      fullName?: string;
-      phone?: string;
-      gmail?: string;
-      photoUrl?: string;
-      progressItem?: { type: 'day' | 'lecture'; id: string };
-      markPaid?: boolean;
-      doubt?: {
-        domain_name: string;
-        topic: string;
-        question: string;
-        whatsapp_number: string;
-      };
-    }) => {
-      if (!isDemoAccountsAllowed()) return;
-      const current = loadDemoStudent();
-      if (!current) return;
-      const progress = patch.progressItem
-        ? current.progress.some(
-            (item) =>
-              item.item_type === patch.progressItem?.type &&
-              item.item_id === patch.progressItem?.id
-          )
-          ? current.progress
-          : [
-              ...current.progress,
-              {
-                id: crypto.randomUUID(),
-                online_student_id: current.student.id,
-                item_type: patch.progressItem.type,
-                item_id: patch.progressItem.id,
-                completed_at: new Date().toISOString(),
-              },
-            ]
-        : current.progress;
-
-      const doubts = patch.doubt
-        ? [
-            {
-              id: crypto.randomUUID(),
-              online_student_id: current.student.id,
-              domain_name: patch.doubt.domain_name,
-              topic: patch.doubt.topic,
-              question: patch.doubt.question,
-              whatsapp_number: patch.doubt.whatsapp_number,
-              status: 'sent_to_whatsapp',
-              created_at: new Date().toISOString(),
-            },
-            ...(current.doubts ?? []),
-          ]
-        : current.doubts ?? [];
-
-      const next = saveDemoStudent({
-        profile: {
-          ...current.profile,
-          full_name: patch.fullName ?? current.profile.full_name,
-          phone: patch.phone ?? current.profile.phone,
-          avatar_url: patch.photoUrl ?? current.profile.avatar_url,
-        },
-        student: {
-          ...current.student,
-          phone: patch.phone ?? current.student.phone,
-          enrolled_gmail: patch.gmail ?? current.student.enrolled_gmail,
-          photo_url: patch.photoUrl ?? current.student.photo_url,
-          is_paid: patch.markPaid ? true : current.student.is_paid,
-          batch_id: patch.markPaid
-            ? current.student.batch_id ?? 'demo-batch'
-            : current.student.batch_id,
-        },
-        progress,
-        doubts,
-      });
-      applyDemo(next);
-    },
-    [applyDemo]
-  );
-
   const signOut = useCallback(async () => {
-    const wasDemo = isDemoAccountsAllowed() && Boolean(loadDemoStudent() || loadDemoAffiliate());
-    clearDemoStudent();
-    clearDemoAffiliate();
-    setIsDemo(false);
     setSessionRevokedReason(null);
-    if (!wasDemo) {
-      await revokeCurrentSession();
-      await signOutOnline().catch(() => undefined);
-    }
+    await revokeCurrentSession();
+    await signOutOnline().catch(() => undefined);
     clearActiveSessionToken();
     setProfile(null);
     setOnlineStudent(null);
@@ -477,9 +284,6 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const logoutAllDevices = useCallback(async () => {
-    clearDemoStudent();
-    clearDemoAffiliate();
-    setIsDemo(false);
     setSessionRevokedReason(null);
     await logoutAllMyDevices().catch(() => undefined);
     await supabase.auth.signOut({ scope: 'global' }).catch(() => undefined);
@@ -515,13 +319,9 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       clearRecoveryMode,
       signIn,
       signUp,
-      verifySignupOtp: verifySignup,
-      resendSignupOtp: resendSignup,
       signOut,
       logoutAllDevices,
       refresh,
-      isDemo,
-      updateDemo,
     }),
     [
       session,
@@ -537,13 +337,9 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       clearRecoveryMode,
       signIn,
       signUp,
-      verifySignup,
-      resendSignup,
       signOut,
       logoutAllDevices,
       refresh,
-      isDemo,
-      updateDemo,
     ]
   );
 

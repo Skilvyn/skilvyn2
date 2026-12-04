@@ -6,7 +6,6 @@ import { StudentPortalShell } from '../components/StudentPortalShell';
 import { fetchBatch, updateOnlineStudent, uploadAvatar } from '../services/courseService';
 import { supabase } from '../lib/supabase';
 import type { Batch } from '../lib/course.types';
-import { demoBatch } from '../lib/demoStudent';
 import { EmailOtpField } from '../components/EmailOtpField';
 import {
   requestAccountEmailChange,
@@ -33,8 +32,7 @@ function formatDate(dateStr?: string | null): string {
 }
 
 const StudentProfilePage: React.FC = () => {
-  const { user, profile, onlineStudent, refresh, isDemo, updateDemo, logoutAllDevices } =
-    useOnlineAuth();
+  const { user, profile, onlineStudent, refresh, logoutAllDevices } = useOnlineAuth();
   const [batch, setBatch] = useState<Batch | null>(null);
   const [fullName, setFullName] = useState(profile?.full_name || '');
   const [phone, setPhone] = useState(onlineStudent?.phone || '');
@@ -65,7 +63,7 @@ const StudentProfilePage: React.FC = () => {
   const [deletionErr, setDeletionErr] = useState<string | null>(null);
 
   const loadSessions = useCallback(async () => {
-    if (isDemo || !user) return;
+    if (!user) return;
     setSessionsLoading(true);
     try {
       const list = await listMySessions();
@@ -75,7 +73,7 @@ const StudentProfilePage: React.FC = () => {
     } finally {
       setSessionsLoading(false);
     }
-  }, [isDemo, user]);
+  }, [user]);
 
   useEffect(() => {
     void loadSessions();
@@ -89,16 +87,12 @@ const StudentProfilePage: React.FC = () => {
 
   useEffect(() => {
     if (!onlineStudent) return;
-    if (isDemo) {
-      setBatch(onlineStudent.is_paid ? demoBatch : null);
-      return;
-    }
     if (onlineStudent.batch_id) {
       fetchBatch(onlineStudent.batch_id)
         .then(setBatch)
         .catch(() => null);
     }
-  }, [onlineStudent, isDemo]);
+  }, [onlineStudent]);
 
   const onPhoto = async (file: File | null) => {
     if (!file || !user) return;
@@ -106,18 +100,6 @@ const StudentProfilePage: React.FC = () => {
     setError(null);
     setMessage(null);
     try {
-      if (isDemo) {
-        const url = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = () => reject(new Error('Could not read photo'));
-          reader.readAsDataURL(file);
-        });
-        setPhotoUrl(url);
-        updateDemo({ photoUrl: url });
-        setMessage('Profile picture updated.');
-        return;
-      }
       const url = await uploadAvatar(user.id, file);
       setPhotoUrl(url);
       if (onlineStudent) {
@@ -140,16 +122,6 @@ const StudentProfilePage: React.FC = () => {
     setError(null);
     setMessage(null);
     try {
-      if (isDemo) {
-        updateDemo({
-          fullName,
-          phone,
-          photoUrl,
-        });
-        setMessage('Profile changes saved.');
-        return;
-      }
-
       await supabase.from('profiles').update({ full_name: fullName, phone }).eq('id', user.id);
       await updateOnlineStudent(onlineStudent.id, {
         phone,
@@ -258,24 +230,15 @@ const StudentProfilePage: React.FC = () => {
               label="Account Email"
               currentValue={profile?.email || user?.email || ''}
               placeholder="you@example.com"
-              helper={
-                isDemo
-                  ? 'Demo mode: use code 123456 to verify.'
-                  : 'Changing your email sends a 6-digit code to the new address. It only changes after you verify it.'
-              }
+              helper="Changing your email sends a 6-digit code to the new address. It only changes after you verify it."
               onSendCode={async (next) => {
-                if (isDemo) return;
                 await requestAccountEmailChange(next);
               }}
               onVerify={async (next, code) => {
-                if (isDemo) {
-                  if (code !== '123456') throw new Error('Incorrect code. Use 123456 in demo mode.');
-                  return;
-                }
                 await verifyAccountEmailChange(next, code);
               }}
               onVerified={async () => {
-                if (!isDemo) await refresh();
+                await refresh();
               }}
             />
 
@@ -295,25 +258,15 @@ const StudentProfilePage: React.FC = () => {
               label="Authorized Google Meet Gmail"
               currentValue={onlineStudent.enrolled_gmail || ''}
               placeholder="yourname@gmail.com"
-              helper={
-                isDemo
-                  ? 'Demo mode: use code 123456 to verify.'
-                  : 'Live class invitations are issued to this Gmail address. A 6-digit code is emailed to it before it can be changed.'
-              }
+              helper="Live class invitations are issued to this Gmail address. A 6-digit code is emailed to it before it can be changed."
               onSendCode={async (next) => {
-                if (isDemo) return;
                 await sendMeetGmailOtp(next);
               }}
               onVerify={async (next, code) => {
-                if (isDemo) {
-                  if (code !== '123456') throw new Error('Incorrect code. Use 123456 in demo mode.');
-                  updateDemo({ gmail: next });
-                  return;
-                }
                 await verifyMeetGmailOtp(next, code);
               }}
               onVerified={async () => {
-                if (!isDemo) await refresh();
+                await refresh();
               }}
             />
           </div>
@@ -405,11 +358,7 @@ const StudentProfilePage: React.FC = () => {
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-1" />
             </div>
 
-            {isDemo ? (
-              <p className="mt-4 text-[12.5px] text-skilvyn-slate">
-                Active session enforcement is enabled on live student accounts.
-              </p>
-            ) : (
+            {(
               <div className="mt-4 space-y-3">
                 {sessionsLoading ? (
                   <p className="text-[12.5px] text-skilvyn-slate">Loading device sessions…</p>
@@ -466,7 +415,7 @@ const StudentProfilePage: React.FC = () => {
           </div>
 
           {/* Change Password (Reauthenticated) */}
-          {!isDemo && (
+          {(
             <div className="mt-6 rounded-lg border border-skilvyn-border bg-skilvyn-white p-6">
               <h2 className="text-[16px] font-semibold text-skilvyn-navy flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-skilvyn-blue" />
@@ -558,7 +507,7 @@ const StudentProfilePage: React.FC = () => {
           )}
 
           {/* Data Privacy & Deletion Request (DPDP Act Workflow) */}
-          {!isDemo && (
+          {(
             <div className="mt-6 rounded-lg border border-skilvyn-border bg-skilvyn-white p-6">
               <h2 className="text-[15px] font-semibold text-skilvyn-navy flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-amber-600" />

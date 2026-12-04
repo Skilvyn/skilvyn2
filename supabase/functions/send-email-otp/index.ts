@@ -4,7 +4,7 @@ import { sendEmail } from '../_shared/email.ts';
 import { hashOtp } from '../_shared/otp.ts';
 import { readJsonBody, requireAuthenticatedUser } from '../_shared/security.ts';
 
-const ALLOWED_PURPOSES = ['meet_gmail'];
+const ALLOWED_PURPOSES = ['meet_gmail', 'account_email'];
 const RESEND_COOLDOWN_SECONDS = 45;
 const HOURLY_OTP_LIMIT = 6;
 const OTP_TTL_MINUTES = 10;
@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
 
   const admin = adminClient();
   const auth = await requireAuthenticatedUser(req, admin, {
-    allowedRoles: ['online_student'],
+    allowedRoles: ['online_student', 'affiliate'],
     enforceStudentSession: true,
   });
   if (auth.ok === false) {
@@ -39,12 +39,21 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Enter a valid email address.' }, 400, req);
     }
 
-    const { data: student } = await admin
-      .from('online_students')
-      .select('id')
-      .eq('profile_id', user.id)
-      .maybeSingle();
-    if (!student) return jsonResponse({ error: 'Student profile missing.' }, 403, req);
+    if (purpose === 'meet_gmail') {
+      const { data: student } = await admin
+        .from('online_students')
+        .select('id')
+        .eq('profile_id', user.id)
+        .maybeSingle();
+      if (!student) return jsonResponse({ error: 'Student profile missing.' }, 403, req);
+    } else {
+      // account_email: the new address must not already belong to another account.
+      const { data: taken } = await admin.rpc('auth_lookup_user_by_email', { p_email: email });
+      const row = (Array.isArray(taken) ? taken[0] : taken) as { id?: string } | null;
+      if (row?.id && row.id !== user.id) {
+        return jsonResponse({ error: 'This email address cannot be used for your account.' }, 400, req);
+      }
+    }
 
     // Hourly cap + short resend cooldown
     const rl = await admin.rpc('check_rate_limit', {

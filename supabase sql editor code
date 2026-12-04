@@ -2146,5 +2146,5 @@ check (overall_progress >= 0 and overall_progress <= 100);
 -- ============================================================
 
 -- School portal role (for databases created before 'school' was in enum)
--- Safe to re-run. Commits with this script — then run sample-data.sql.
+-- Safe to re-run.
 ALTER TYPE user_role ADD VALUE IF NOT EXISTS 'school';

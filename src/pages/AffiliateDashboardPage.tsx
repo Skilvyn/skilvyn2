@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, Copy } from 'lucide-react';
 import { useOnlineAuth } from '../contexts/OnlineAuthContext';
 import { SkilvynLogo } from '../components/SkilvynLogo';
+import { ContactLinks } from '../components/ContactLinks';
 import { fetchAffiliateCommissions, fetchAffiliateReferrals } from '../services/courseService';
 import {
   fetchMyLedger,
@@ -27,13 +28,6 @@ import type {
   PayoutRequest,
 } from '../lib/course.types';
 import { formatINRPrecise } from '../lib/financials';
-import { loadDemoAffiliate, saveDemoAffiliate, type DemoAffiliateState } from '../lib/demoAffiliate';
-
-const DEMO_PAYOUT_CONFIG: PayoutConfig = {
-  payouts_enabled: false,
-  min_withdrawal_paise: 10000,
-  max_withdrawal_paise: 5000000,
-};
 
 const UPI_PATTERN = /^[a-z0-9._-]{2,255}@[a-z]{2,64}$/i;
 
@@ -43,22 +37,8 @@ function displayReason(reason: string | null | undefined): string | null {
   return reason.replace(/^[a-z_]+:\s*/i, '');
 }
 
-function demoWallet(demo: DemoAffiliateState): WalletBuckets {
-  const earned = demo.ledger.reduce((sum, row) => sum + row.earned_delta_paise, 0);
-  return {
-    earned_paise: earned,
-    available_paise: demo.affiliate.wallet_balance_paise,
-    reserved_paise: 0,
-    paid_paise: 0,
-    receivable_paise: 0,
-    pending_paise: demo.commissions
-      .filter((c) => c.status === 'pending')
-      .reduce((sum, c) => sum + c.commission_amount_paise, 0),
-  };
-}
-
 const AffiliateDashboardPage: React.FC = () => {
-  const { profile, affiliate, refresh, signOut, isDemo } = useOnlineAuth();
+  const { profile, affiliate, refresh, signOut } = useOnlineAuth();
 
   const [commissions, setCommissions] = useState<AffiliateCommission[]>([]);
   const [referrals, setReferrals] = useState<AffiliateReferral[]>([]);
@@ -83,26 +63,6 @@ const AffiliateDashboardPage: React.FC = () => {
   }, []);
 
   const loadPartnerData = async (affiliateId: string) => {
-    if (isDemo) {
-      const demo = loadDemoAffiliate();
-      if (!demo) return;
-      setCommissions(demo.commissions);
-      setReferrals(demo.referrals);
-      setLedger(demo.ledger);
-      setPayouts(demo.payouts);
-      setWallet(demoWallet(demo));
-      setPayoutConfig(DEMO_PAYOUT_CONFIG);
-      setUpiView({
-        upi_masked: maskVpaForDisplay(demo.affiliate.upi_id),
-        verified: false,
-        verified_at: null,
-        verified_name_masked: null,
-        payouts_configured: false,
-        message: 'Demo account: UPI verification and withdrawals are not available.',
-      });
-      return;
-    }
-
     const [c, r, l, p, w, cfg, u] = await Promise.all([
       fetchAffiliateCommissions(affiliateId).catch(() => []),
       fetchAffiliateReferrals(affiliateId).catch(() => []),
@@ -160,7 +120,6 @@ const AffiliateDashboardPage: React.FC = () => {
 
   /** Why the Withdraw button is off right now (null = allowed). Server checks again. */
   const withdrawBlockReason = (): string | null => {
-    if (isDemo) return 'Demo partner account: withdrawals are switched off.';
     if (!payoutConfig?.payouts_enabled) return 'Withdrawals are not enabled yet. Your balance is safe and will stay available.';
     if (affiliate?.payout_suspended) return 'Withdrawals are paused on this account. Contact support.';
     if (!isVerified) return 'Verify your UPI ID below to enable withdrawals.';
@@ -187,17 +146,10 @@ const AffiliateDashboardPage: React.FC = () => {
     }
     setBusy(true);
     try {
-      if (isDemo) {
-        const demo = loadDemoAffiliate();
-        if (!demo) throw new Error('Demo session expired. Please sign in again.');
-        saveDemoAffiliate({ ...demo, affiliate: { ...demo.affiliate, upi_id: value } });
-        setUpiView((prev) => ({ ...(prev as UpiView), upi_masked: maskVpaForDisplay(value), message: 'Demo UPI ID saved.' }));
-      } else {
-        const view = await saveUpi(value);
-        setUpiView(view);
-        setMessage({ text: view.message || (view.verified ? 'UPI ID verified.' : 'UPI ID saved.'), tone: 'ok' });
-        await refresh();
-      }
+      const view = await saveUpi(value);
+      setUpiView(view);
+      setMessage({ text: view.message || (view.verified ? 'UPI ID verified.' : 'UPI ID saved.'), tone: 'ok' });
+      await refresh();
       setEditingUpi(false);
       setUpi('');
     } catch (e) {
@@ -686,7 +638,7 @@ const AffiliateDashboardPage: React.FC = () => {
                       </button>
                     )}
                   </div>
-                  {upiView && !upiView.payouts_configured && !isDemo && (
+                  {upiView && !upiView.payouts_configured && (
                     <p className="text-[11.5px] leading-relaxed text-skilvyn-slate">
                       Withdrawals open once Skilvyn switches on payouts. Your UPI ID will be verified then.
                     </p>
@@ -714,6 +666,7 @@ const AffiliateDashboardPage: React.FC = () => {
             No Refund Policy
           </Link>
           <span className="sm:ml-auto">Enrolment fees are non-refundable.</span>
+          <ContactLinks className="w-full pt-2" />
         </footer>
       </main>
     </div>

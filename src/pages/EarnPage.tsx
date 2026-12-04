@@ -11,11 +11,9 @@ import {
 } from 'lucide-react';
 import { useOnlineAuth } from '../contexts/OnlineAuthContext';
 import { SkilvynLogo } from '../components/SkilvynLogo';
-import { SignupOtpStep } from '../components/SignupOtpStep';
-import {
-  DEMO_PARTNER_EMAIL,
-  DEMO_PARTNER_PASSWORD,
-} from '../lib/demoAffiliate';
+import { ContactLinks } from '../components/ContactLinks';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { consumeOAuthError } from '../services/onlineAuthService';
 
 const PARTNER_TERMS_VERSION = '2026-12-04';
 
@@ -41,8 +39,7 @@ const STEPS = [
 ];
 
 const EarnPage: React.FC = () => {
-  const { signIn, signUp, verifySignupOtp, resendSignupOtp, session, role } =
-    useOnlineAuth();
+  const { signIn, signUp, session, role } = useOnlineAuth();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
 
@@ -52,13 +49,17 @@ const EarnPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [otpEmail, setOtpEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     document.body.classList.add('portal-light');
     return () => document.body.classList.remove('portal-light');
+  }, []);
+
+  useEffect(() => {
+    const oauthError = consumeOAuthError();
+    if (oauthError) setError(oauthError);
   }, []);
 
   useEffect(() => {
@@ -101,7 +102,7 @@ const EarnPage: React.FC = () => {
       if (mode === 'login') {
         await signIn(email, password);
       } else {
-        const result = await signUp({
+        await signUp({
           email,
           password,
           fullName: fullName.trim(),
@@ -109,28 +110,10 @@ const EarnPage: React.FC = () => {
           phone: phone.replace(/\D/g, '').slice(-10),
           termsVersion: PARTNER_TERMS_VERSION,
         });
-        if (result.needsEmailOtp) {
-          setOtpEmail(result.email);
-          return;
-        }
       }
       navigate('/affiliate/dashboard');
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
-      if (mode === 'login' && /email not confirmed/i.test(message)) {
-        try {
-          await resendSignupOtp(email);
-          setOtpEmail(email.trim().toLowerCase());
-          return;
-        } catch (resendErr) {
-          setError(
-            resendErr instanceof Error
-              ? resendErr.message
-              : 'Please verify your email before signing in.'
-          );
-          return;
-        }
-      }
       setError(message || 'Something went wrong');
     } finally {
       setBusy(false);
@@ -214,33 +197,14 @@ const EarnPage: React.FC = () => {
       <section className="lg:col-span-6 flex flex-col justify-center px-5 py-10 sm:px-10 lg:px-14 xl:px-20">
         <div className="w-full max-w-[440px] mx-auto rounded-3xl border border-skilvyn-border bg-white/85 p-6 sm:p-8 shadow-[0_24px_70px_rgba(26,39,72,0.075)]">
           <h2 className="text-[26px] sm:text-[30px] font-bold tracking-[-0.025em] leading-tight">
-            {otpEmail
-              ? 'Check your email.'
-              : mode === 'signup'
-              ? 'Become a partner.'
-              : 'Partner login.'}
+            {mode === 'signup' ? 'Become a partner.' : 'Partner login.'}
           </h2>
           <p className="mt-1.5 text-[14px] text-skilvyn-slate">
-            {otpEmail
-              ? 'Verify your email to finish creating your partner account.'
-              : mode === 'signup'
+            {mode === 'signup'
               ? 'Create your partner account to get your promo code and wallet.'
               : 'Sign in to open your partner dashboard.'}
           </p>
 
-          {otpEmail ? (
-            <div className="mt-6">
-              <SignupOtpStep
-                email={otpEmail}
-                onVerify={async (code) => {
-                  await verifySignupOtp(otpEmail, code);
-                  navigate('/affiliate/dashboard');
-                }}
-                onResend={() => resendSignupOtp(otpEmail)}
-                onBack={() => setOtpEmail(null)}
-              />
-            </div>
-          ) : (
             <>
               <div
                 role="tablist"
@@ -267,6 +231,8 @@ const EarnPage: React.FC = () => {
                   </button>
                 ))}
               </div>
+
+              <GoogleSignInButton role="affiliate" onError={setError} />
 
               <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
                 {mode === 'signup' && (
@@ -388,22 +354,11 @@ const EarnPage: React.FC = () => {
                   {!busy && <ArrowRight className="w-4 h-4" />}
                 </button>
               </form>
-
-              {import.meta.env.DEV && mode === 'login' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEmail(DEMO_PARTNER_EMAIL);
-                    setPassword(DEMO_PARTNER_PASSWORD);
-                    setError(null);
-                  }}
-                  className="mt-4 w-full text-center text-[12.5px] font-semibold text-skilvyn-blue hover:underline"
-                >
-                  Fill partner demo →
-                </button>
-              )}
             </>
-          )}
+        </div>
+        <div className="w-full max-w-[460px] mx-auto mt-8 pt-5 border-t border-skilvyn-border">
+          <p className="mb-2 text-[11px] uppercase tracking-widest text-skilvyn-slate">Need help? Reach us</p>
+          <ContactLinks />
         </div>
       </section>
     </div>
