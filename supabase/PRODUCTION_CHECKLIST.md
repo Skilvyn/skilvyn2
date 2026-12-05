@@ -1,4 +1,4 @@
-﻿# Skilvyn — Production checklist (0 to 100)
+# Skilvyn — Production checklist (0 to 100)
 
 Everything below is done once, in this order. Do not paste secrets into chat, commits or docs.
 
@@ -21,8 +21,8 @@ Everything below is done once, in this order. Do not paste secrets into chat, co
    (Google Cloud → APIs & Services → Credentials → OAuth client, type Web).
    In Google Cloud add the authorized redirect URI shown in the Supabase Google provider page
    (`https://<project-ref>.supabase.co/auth/v1/callback`).
-3. URL Configuration: Site URL = `https://<your-domain>`; Redirect URLs =
-   `https://<your-domain>/**`, `https://<your-domain>/student/auth`, `https://<your-domain>/earn`.
+3. URL Configuration: Site URL = `https://skilvyn.com`; Redirect URLs =
+   `https://skilvyn.com/**`, `https://www.skilvyn.com/**`, `https://skilvyn.com/student/auth**`, `https://skilvyn.com/earn**`.
    Remove localhost entries from production if you do not need them.
 4. Password policy: minimum length 8 or more; turn on leaked-password protection if your plan allows.
 5. Optional: set Rate Limits for sign-ups/sign-ins to values you are comfortable with.
@@ -42,7 +42,7 @@ npx supabase functions deploy cashfree-webhook --no-verify-jwt
 npx supabase functions deploy cashfree-payout-webhook --no-verify-jwt
 ```
 
-Production secret values: `APP_URL=https://<your-domain>`, `ALLOWED_ORIGINS=https://<your-domain>`,
+Production secret values: `APP_URL=https://skilvyn.com`, `ALLOWED_ORIGINS=https://skilvyn.com,https://www.skilvyn.com`,
 `CASHFREE_ENV=production`, `CASHFREE_PAYOUT_ENV=production`, production Cashfree keys,
 a fresh `OTP_HMAC_SECRET` (32 random bytes, hex), Gmail SMTP on port 465 with an App Password.
 
@@ -59,7 +59,7 @@ a fresh `OTP_HMAC_SECRET` (32 random bytes, hex), Gmail SMTP on port 465 with an
 | --- | --- |
 | `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` (no spaces) |
 | `VITE_SUPABASE_ANON_KEY` | the public anon key (never the service-role key) |
-| `VITE_APP_URL` | `https://<your-domain>` |
+| `VITE_APP_URL` | `https://skilvyn.com` |
 | `VITE_COURSE_PRICE` | display price, must match the server setting |
 | `VITE_CASHFREE_MODE` | `production` |
 
