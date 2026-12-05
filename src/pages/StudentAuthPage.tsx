@@ -500,13 +500,17 @@ const StudentAuthPage: React.FC = () => {
             <SkilvynLogo variant="light" />
           </Link>
 
-          <Link
-            to="/online-learning"
+          <button
+            type="button"
+            onClick={() => {
+              if (window.history.length > 1) navigate(-1);
+              else navigate('/');
+            }}
             className="inline-flex items-center gap-1.5 text-[13px] font-medium text-skilvyn-slate hover:text-skilvyn-navy transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            TechSphere
-          </Link>
+            Back
+          </button>
         </div>
 
         {/* Interactive Characters Centerpiece */}

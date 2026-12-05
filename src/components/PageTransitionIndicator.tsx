@@ -14,12 +14,12 @@ export const PageTransitionIndicator: React.FC = () => {
 
     // Progression increments to give immediate responsive feedback
     const t1 = setTimeout(() => setProgress(35), 40);
-    const t2 = setTimeout(() => setProgress(75), 180);
-    const t3 = setTimeout(() => setProgress(100), 320);
+    const t2 = setTimeout(() => setProgress(75), 90);
+    const t3 = setTimeout(() => setProgress(100), 160);
     const t4 = setTimeout(() => {
       setLoading(false);
       setProgress(0);
-    }, 550);
+    }, 280);
 
     return () => {
       clearTimeout(t1);

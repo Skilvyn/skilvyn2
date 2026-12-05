@@ -435,6 +435,8 @@ const CheckoutPage: React.FC = () => {
         if (cancelled) return;
         if (res.verified) {
           setVerifiedSuccess(true);
+          setPostStep(0);
+          setPostPayment(true);
           await refresh();
         } else {
           setError(
@@ -485,11 +487,15 @@ const CheckoutPage: React.FC = () => {
 
   useEffect(() => {
     if (!loading && !session) {
-      navigate('/student/auth', { state: { from: '/course/checkout' } });
+      const orderId = searchParams.get('order_id');
+      const from = orderId
+        ? `/course/checkout?order_id=${encodeURIComponent(orderId)}`
+        : '/course/checkout';
+      navigate('/student/auth', { state: { from } });
     } else if (!loading && session && role && role !== 'online_student') {
       navigate('/earn');
     }
-  }, [loading, session, role, navigate]);
+  }, [loading, session, role, navigate, searchParams]);
 
   const pricePaise =
     settings?.course_price_paise ?? DEFAULT_FINANCIAL_CONFIG.coursePricePaise;

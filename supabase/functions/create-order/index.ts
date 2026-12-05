@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
         customer_phone: String(phone).replace(/\D/g, '').slice(-10).padStart(10, '9'),
       },
       order_meta: {
-        return_url: `${appUrl}/course/checkout?order_id=${orderId}`,
+        return_url: `${appUrl}/course/checkout?order_id={order_id}`,
         notify_url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/cashfree-webhook`,
       },
     });

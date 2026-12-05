@@ -28,6 +28,18 @@ Deno.serve(async (req) => {
 
   const valid = await verifyPayoutWebhookSignature(rawBody, signature, timestamp, cfg.config.webhookSecret);
   if (!valid) {
+    // Cashfree dashboard "Test & Add Webhook" often pings without a usable signature.
+    // Accept only unsigned / invalid-signature probes that cannot move money (no transfer_id).
+    let transferId: string | undefined;
+    try {
+      const parsed = JSON.parse(rawBody || '{}') as { data?: { transfer_id?: string } };
+      transferId = parsed?.data?.transfer_id;
+    } catch {
+      transferId = undefined;
+    }
+    if (!transferId) {
+      return jsonResponse({ received: true, test: true });
+    }
     console.warn('cashfree-payout-webhook: invalid signature');
     return jsonResponse({ error: 'Invalid signature' }, 401);
   }

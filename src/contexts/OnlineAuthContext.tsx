@@ -176,6 +176,17 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (next?.user) {
         try {
           await load(next.user.id);
+          // Google OAuth and token refresh never hit signIn()/signUp(), so register here.
+          if (
+            event === 'SIGNED_IN' ||
+            event === 'INITIAL_SESSION' ||
+            event === 'TOKEN_REFRESHED' ||
+            !getActiveSessionToken()
+          ) {
+            if (!getActiveSessionToken() || event === 'SIGNED_IN') {
+              await registerDeviceSession();
+            }
+          }
         } catch (e) {
           setError(e instanceof Error ? e.message : 'Failed to load account');
         }
@@ -199,8 +210,17 @@ export const OnlineAuthProvider: React.FC<{ children: React.ReactNode }> = ({
     if (validatingRef.current) return;
     validatingRef.current = true;
     try {
+      // Recover silently if the browser lost the device token (common after OAuth / new tab).
+      if (!getActiveSessionToken()) {
+        const registered = await registerDeviceSession();
+        if (registered) return;
+      }
       const result = await validateDeviceSession();
       if (!result.valid) {
+        if (result.reason === 'missing_session') {
+          const registered = await registerDeviceSession();
+          if (registered) return;
+        }
         const mapped: SessionRevokedReason =
           result.reason === 'replaced_by_new_device'
             ? 'other_device'

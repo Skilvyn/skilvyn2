@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Primary site entry is the main Skilvyn home page (/), not TechSphere.
+Sitemap: https://skilvyn2.vercel.app/sitemap.xml

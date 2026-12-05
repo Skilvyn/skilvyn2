@@ -1,7 +1,7 @@
 // ============================================================
 // FILE: src/App.tsx
 // ============================================================
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -9,34 +9,51 @@ import {
   Route,
   useLocation,
 } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
 
 import { Navbar } from "./components/Navbar";
 import { Footer } from "./components/Footer";
 import { PageTransitionIndicator } from "./components/PageTransitionIndicator";
 import OnlineProtectedRoute from "./components/OnlineProtectedRoute";
 
-import { HomePage } from "./pages/HomePage";
-import { MobileHomePage } from "./pages/MobileHomePage";
-import { OnlineLearningPage } from "./pages/OnlineLearningPage";
-import { ForSchoolsPage } from "./pages/ForSchoolsPage";
-import { AboutPage } from "./pages/AboutPage";
-import { ContactPage } from "./pages/ContactPage";
-import SkilvynTools from "./pages/skilvynTools";
-import LegalPage from "./pages/LegalPage";
-import StudentAuthPage from "./pages/StudentAuthPage";
-import CheckoutPage from "./pages/CheckoutPage";
-import StudentDashboardPage from "./pages/StudentDashboardPage";
-import StudentPdfsPage from "./pages/StudentPdfsPage";
-import StudentVideosPage from "./pages/StudentVideosPage";
-import StudentDoubtsPage from "./pages/StudentDoubtsPage";
-import StudentProfilePage from "./pages/StudentProfilePage";
-import EarnPage from "./pages/EarnPage";
-import AffiliateDashboardPage from "./pages/AffiliateDashboardPage";
-import AdminFinancialDashboardPage from "./pages/AdminFinancialDashboardPage";
-import ReferralLandingPage from "./pages/ReferralLandingPage";
-import StudentAccessPage from "./pages/StudentAccessPage";
-import EnrollmentPassPage from './pages/EnrollmentPassPage';
+const HomePage = lazy(() =>
+  import("./pages/HomePage").then((m) => ({ default: m.HomePage }))
+);
+const MobileHomePage = lazy(() =>
+  import("./pages/MobileHomePage").then((m) => ({ default: m.MobileHomePage }))
+);
+const OnlineLearningPage = lazy(() =>
+  import("./pages/OnlineLearningPage").then((m) => ({ default: m.OnlineLearningPage }))
+);
+const ForSchoolsPage = lazy(() =>
+  import("./pages/ForSchoolsPage").then((m) => ({ default: m.ForSchoolsPage }))
+);
+const AboutPage = lazy(() =>
+  import("./pages/AboutPage").then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = lazy(() =>
+  import("./pages/ContactPage").then((m) => ({ default: m.ContactPage }))
+);
+const SkilvynTools = lazy(() => import("./pages/skilvynTools"));
+const LegalPage = lazy(() => import("./pages/LegalPage"));
+const StudentAuthPage = lazy(() => import("./pages/StudentAuthPage"));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage"));
+const StudentDashboardPage = lazy(() => import("./pages/StudentDashboardPage"));
+const StudentPdfsPage = lazy(() => import("./pages/StudentPdfsPage"));
+const StudentVideosPage = lazy(() => import("./pages/StudentVideosPage"));
+const StudentDoubtsPage = lazy(() => import("./pages/StudentDoubtsPage"));
+const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage"));
+const EarnPage = lazy(() => import("./pages/EarnPage"));
+const AffiliateDashboardPage = lazy(() => import("./pages/AffiliateDashboardPage"));
+const AdminFinancialDashboardPage = lazy(() => import("./pages/AdminFinancialDashboardPage"));
+const ReferralLandingPage = lazy(() => import("./pages/ReferralLandingPage"));
+const StudentAccessPage = lazy(() => import("./pages/StudentAccessPage"));
+const EnrollmentPassPage = lazy(() => import("./pages/EnrollmentPassPage"));
+
+const RouteFallback = () => (
+  <div className="min-h-[40vh] flex items-center justify-center text-sm opacity-70">
+    Loading…
+  </div>
+);
 
 const useFrontendProtection = () => {
   useEffect(() => {
@@ -135,33 +152,10 @@ function useIsMobile(): boolean {
 
 const LandingPage: React.FC = () => {
   const isMobile = useIsMobile();
-
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      {isMobile ? (
-        <motion.div
-          key="mobile-home"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="flex min-h-full flex-1 flex-col"
-        >
-          <MobileHomePage />
-        </motion.div>
-      ) : (
-        <motion.div
-          key="desktop-home"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
-          className="flex min-h-full flex-1 flex-col"
-        >
-          <HomePage />
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div className="flex min-h-full flex-1 flex-col">
+      {isMobile ? <MobileHomePage /> : <HomePage />}
+    </div>
   );
 };
 
@@ -222,20 +216,11 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
-const AnimatedAppRoutes: React.FC = () => {
-  const location = useLocation();
-
+const AppRoutes: React.FC = () => {
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6 }}
-        transition={{ duration: 0.22, ease: "easeOut" }}
-        className="flex flex-grow flex-col"
-      >
-        <Routes location={location}>
+    <Suspense fallback={<RouteFallback />}>
+      <div className="flex flex-grow flex-col">
+        <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/online-learning" element={<OnlineLearningPage />} />
           <Route path="/for-schools" element={<ForSchoolsPage />} />
@@ -308,8 +293,8 @@ const AnimatedAppRoutes: React.FC = () => {
 
           <Route path="*" element={<LandingPage />} />
         </Routes>
-      </motion.div>
-    </AnimatePresence>
+      </div>
+    </Suspense>
   );
 };
 
@@ -321,7 +306,7 @@ export default function App() {
       <ScrollToTop />
       <PageTransitionIndicator />
       <Layout>
-        <AnimatedAppRoutes />
+        <AppRoutes />
       </Layout>
     </BrowserRouter>
   );

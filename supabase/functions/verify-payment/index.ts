@@ -38,8 +38,8 @@ Deno.serve(async (req) => {
   const { user, profile } = auth.ctx;
 
   try {
-    const orderId = typeof parsed.data.order_id === 'string' ? parsed.data.order_id.trim() : '';
-    if (!isValidUuid(orderId)) return jsonResponse({ error: 'Valid order_id required.' }, 400, req);
+    const orderRef = typeof parsed.data.order_id === 'string' ? parsed.data.order_id.trim() : '';
+    if (!orderRef) return jsonResponse({ error: 'Valid order_id required.' }, 400, req);
 
     const { data: student } = await admin
       .from('online_students')
@@ -49,13 +49,12 @@ Deno.serve(async (req) => {
 
     if (!student) return jsonResponse({ error: 'Student account not found.' }, 403, req);
 
-    // Ownership check: order MUST belong to this student
-    const { data: order } = await admin
-      .from('orders')
-      .select('*')
-      .eq('id', orderId)
-      .eq('online_student_id', student.id)
-      .maybeSingle();
+    // Cashfree return_url substitutes {order_id} with cashfree_order_id; accept both.
+    let orderQuery = admin.from('orders').select('*').eq('online_student_id', student.id);
+    orderQuery = isValidUuid(orderRef)
+      ? orderQuery.eq('id', orderRef)
+      : orderQuery.eq('cashfree_order_id', orderRef);
+    const { data: order } = await orderQuery.maybeSingle();
 
     if (!order || !order.cashfree_order_id) {
       return jsonResponse({ error: 'Order not found.' }, 404, req);

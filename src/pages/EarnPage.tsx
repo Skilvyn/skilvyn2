@@ -139,13 +139,17 @@ const EarnPage: React.FC = () => {
           <Link to="/" aria-label="Skilvyn Home" className="h-7 flex items-center">
             <SkilvynLogo variant="dark" />
           </Link>
-          <Link
-            to="/online-learning"
+          <button
+            type="button"
+            onClick={() => {
+              if (window.history.length > 1) navigate(-1);
+              else navigate('/');
+            }}
             className="inline-flex items-center gap-1.5 text-[13px] font-medium text-white/70 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            TechSphere
-          </Link>
+            Back
+          </button>
         </div>
 
         <div>
